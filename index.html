@@ -1,0 +1,1420 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>منصة مشاريعي الذكية | OIM & AI Knowledge Hub</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(226, 232, 240, 0.9);
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 8px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 8px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Top Navigation Bar -->
+    <header class="bg-slate-900 text-white shadow-lg sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-md">
+                    <i class="fa-solid fa-layer-group text-lg text-white"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold tracking-tight flex items-center gap-2">
+                        منصة مشاريعي الذكية
+                        <span class="text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full">Cloud AI</span>
+                    </h1>
+                    <p class="text-xs text-slate-400">إدارة أرشيف OIM • التوجيه الذكي للمجلدات • التعلم المستمر</p>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+                <span id="cloudStatusBadge" class="text-xs px-2.5 py-1.5 rounded-lg bg-slate-800 text-slate-300 border border-slate-700 flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                    <span>جاري الاتصال بالسحابة...</span>
+                </span>
+                <button onclick="openMemoryModal()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-semibold border border-slate-700 transition flex items-center gap-2">
+                    <i class="fa-solid fa-brain text-purple-400"></i>
+                    <span class="hidden sm:inline">ذاكرة وقواعد الـ AI</span>
+                </button>
+                <button onclick="exportBackup()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-semibold border border-slate-700 transition flex items-center gap-2" title="تصدير نسخة احتياطية">
+                    <i class="fa-solid fa-download text-sky-400"></i>
+                    <span class="hidden md:inline">نسخة احتياطية</span>
+                </button>
+                <button onclick="openUploadModal()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-bold shadow-md shadow-blue-600/20 transition flex items-center gap-2">
+                    <i class="fa-solid fa-folder-plus"></i>
+                    <span>رفع مشروع جديد</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- Smart AI Folder-Routed Search Section -->
+        <section class="glass-card rounded-2xl p-5 sm:p-6 shadow-sm">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-2 mb-4">
+                <div>
+                    <h2 class="text-base sm:text-lg font-bold text-slate-800 flex items-center gap-2">
+                        <i class="fa-solid fa-wand-magic-sparkles text-blue-600"></i>
+                        البحث الذكي الموجه بالمجلدات (Smart Folder-Routed Search)
+                    </h2>
+                    <p class="text-xs sm:text-sm text-slate-500">اسأل عن أي مشروع، فاتورة، استلام مواد، نهاية مشروع (Promise Date)، أو شهادة إنجاز وسيقوم النظام بالدخول للمجلد الصحيح وقراءة الملفات.</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <select id="searchProjectFilter" class="text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 font-medium focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="ALL">البحث في جميع المشاريع</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-3">
+                <div class="relative flex-1">
+                    <input type="text" id="aiSearchInput" onkeypress="if(event.key==='Enter') performAiSearch()" placeholder="مثال: متى ينتهي مشروع 080326028؟ أو هات الفواتير في مجلد invoices أو حالة شهادة الإنجاز..." class="w-full bg-slate-50 border border-slate-300 rounded-xl pr-4 pl-10 py-3 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition">
+                    <i class="fa-solid fa-magnifying-glass text-slate-400 absolute left-3.5 top-3.5"></i>
+                </div>
+                <button onclick="performAiSearch()" id="aiSearchBtn" class="px-6 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold text-sm shadow-md transition flex items-center justify-center gap-2 shrink-0">
+                    <i class="fa-solid fa-robot"></i>
+                    <span>اسأل المساعد الذكي</span>
+                </button>
+            </div>
+
+            <!-- Quick Search Chips -->
+            <div class="flex flex-wrap items-center gap-2 mt-3">
+                <span class="text-xs text-slate-400 font-semibold">أمثلة سريعة:</span>
+                <button onclick="quickSearch('ما هو تاريخ نهاية المشروع المعتمد من أمر الشراء (Promise Date) وهل يوجد تمديد؟')" class="text-xs bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-600 px-2.5 py-1 rounded-lg transition">📅 نهاية المشروع (Promise Date)</button>
+                <button onclick="quickSearch('ادخل على مجلد invoices ولخص جميع الفواتير والمستخلصات وتواريخها')" class="text-xs bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-600 px-2.5 py-1 rounded-lg transition">🧾 فحص مجلد الفواتير</button>
+                <button onclick="quickSearch('ادخل على مجلد DN ولخص المواد المستلمة وتواريخ الاستلام')" class="text-xs bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-600 px-2.5 py-1 rounded-lg transition">📦 استلام المواد (DN)</button>
+                <button onclick="quickSearch('هل شهادة الإنجاز (COC) موقعة ومختومة رسمياً من العميل؟')" class="text-xs bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-600 px-2.5 py-1 rounded-lg transition">✅ حالة شهادة الإنجاز (COC)</button>
+            </div>
+
+            <!-- AI Search Results Box -->
+            <div id="aiSearchResultBox" class="hidden mt-5 rounded-2xl bg-gradient-to-br from-blue-50/80 to-indigo-50/60 border border-blue-200 p-4 sm:p-5">
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-blue-200/70">
+                    <div class="flex items-center gap-2">
+                        <span class="w-7 h-7 rounded-lg bg-blue-600 text-white flex items-center justify-center text-xs"><i class="fa-solid fa-sparkles"></i></span>
+                        <span class="font-bold text-slate-800 text-sm">إجابة المهندس الذكي</span>
+                        <span id="searchRouteBadge" class="text-xs font-bold bg-indigo-100 text-indigo-800 px-2.5 py-0.5 rounded-full border border-indigo-200"></span>
+                    </div>
+                    <button onclick="document.getElementById('aiSearchResultBox').classList.add('hidden')" class="text-slate-400 hover:text-slate-600 text-xs">
+                        <i class="fa-solid fa-xmark text-base"></i>
+                    </button>
+                </div>
+                <div id="aiSearchAnswerContent" class="text-sm text-slate-700 leading-relaxed whitespace-pre-line"></div>
+                <div id="aiSearchReferencedFiles" class="mt-4 pt-3 border-t border-blue-200/60 flex flex-wrap gap-2"></div>
+            </div>
+        </section>
+
+        <!-- Stats Summary Cards -->
+        <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            <div class="glass-card rounded-2xl p-4 shadow-sm flex items-center gap-3.5">
+                <div class="w-11 h-11 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center text-lg shrink-0">
+                    <i class="fa-solid fa-folder-tree"></i>
+                </div>
+                <div>
+                    <p class="text-xs text-slate-500 font-semibold">إجمالي المشاريع</p>
+                    <p id="statTotalProjects" class="text-xl font-extrabold text-slate-800">0</p>
+                </div>
+            </div>
+            <div class="glass-card rounded-2xl p-4 shadow-sm flex items-center gap-3.5">
+                <div class="w-11 h-11 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-lg shrink-0">
+                    <i class="fa-solid fa-certificate"></i>
+                </div>
+                <div>
+                    <p class="text-xs text-slate-500 font-semibold">شهادات إنجاز معتمدة</p>
+                    <p id="statCompletedCoc" class="text-xl font-extrabold text-emerald-700">0</p>
+                </div>
+            </div>
+            <div class="glass-card rounded-2xl p-4 shadow-sm flex items-center gap-3.5">
+                <div class="w-11 h-11 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center text-lg shrink-0">
+                    <i class="fa-solid fa-clock-rotate-left"></i>
+                </div>
+                <div>
+                    <p class="text-xs text-slate-500 font-semibold">قيد التنفيذ / بانتظار COC</p>
+                    <p id="statPendingProjects" class="text-xl font-extrabold text-amber-700">0</p>
+                </div>
+            </div>
+            <div class="glass-card rounded-2xl p-4 shadow-sm flex items-center gap-3.5">
+                <div class="w-11 h-11 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center text-lg shrink-0">
+                    <i class="fa-solid fa-coins"></i>
+                </div>
+                <div>
+                    <p class="text-xs text-slate-500 font-semibold">إجمالي قيمة العقود</p>
+                    <p id="statTotalValue" class="text-lg sm:text-xl font-extrabold text-indigo-700">0 SAR</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Projects Grid Section -->
+        <section class="space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <h2 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                    <i class="fa-solid fa-briefcase text-slate-600"></i>
+                    قائمة المشاريع السحابية
+                </h2>
+                <div class="flex flex-wrap items-center gap-2">
+                    <input type="text" id="filterInput" onkeyup="renderProjects()" placeholder="تصفية برقم OIM أو PO أو الاسم..." class="text-xs sm:text-sm bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <select id="statusFilter" onchange="renderProjects()" class="text-xs sm:text-sm bg-white border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="ALL">جميع الحالات</option>
+                        <option value="COC_APPROVED">COC معتمد ومختوم</option>
+                        <option value="IN_PROGRESS">قيد التنفيذ</option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="projectsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+
+            <div id="emptyProjectsState" class="hidden glass-card rounded-2xl p-10 text-center space-y-3">
+                <div class="w-16 h-16 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center text-2xl mx-auto">
+                    <i class="fa-solid fa-folder-open"></i>
+                </div>
+                <h3 class="text-base font-bold text-slate-800">لا توجد مشاريع مرفوعة حتى الآن</h3>
+                <p class="text-xs sm:text-sm text-slate-500 max-w-md mx-auto">اضغط على زر "رفع مشروع جديد" واختر مجلد المشروع (OIM) من جهازك ليقوم الذكاء الاصطناعي بتصنيف ملفاته وقراءة تواريخه وحفظه في السحابة.</p>
+                <button onclick="openUploadModal()" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold shadow transition inline-flex items-center gap-2">
+                    <i class="fa-solid fa-plus"></i>
+                    <span>رفع أول مشروع الآن</span>
+                </button>
+            </div>
+        </section>
+    </main>
+
+    <!-- Floating Interactive AI Learning Chat Button -->
+    <button onclick="toggleChatDrawer()" class="fixed bottom-5 left-5 z-40 px-4 py-3 rounded-full bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white font-bold text-xs sm:text-sm shadow-xl shadow-indigo-600/30 flex items-center gap-2 transition transform hover:scale-105">
+        <i class="fa-solid fa-comments text-base"></i>
+        <span>مساعد المشاريع التفاعلي (AI)</span>
+    </button>
+
+    <!-- Interactive AI Learning Chat Drawer -->
+    <div id="aiChatDrawer" class="hidden fixed bottom-20 left-5 z-50 w-[92vw] sm:w-[400px] bg-white rounded-2xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden" style="max-height: 75vh;">
+        <div class="bg-gradient-to-r from-purple-700 to-indigo-700 text-white px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <i class="fa-solid fa-brain text-purple-200"></i>
+                <div>
+                    <h3 class="text-sm font-bold">المهندس الذكي (يتعلم منك)</h3>
+                    <p class="text-[11px] text-purple-200">ناقشه أو صحح له معلومة ليحفظها للأبد</p>
+                </div>
+            </div>
+            <button onclick="toggleChatDrawer()" class="text-white/80 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+        </div>
+        <div id="chatMessagesContainer" class="flex-1 p-4 space-y-3 overflow-y-auto custom-scrollbar bg-slate-50 text-xs sm:text-sm" style="min-height: 260px;">
+            <div class="bg-white border border-slate-200 rounded-2xl rounded-tr-none p-3 text-slate-700 shadow-sm">
+                أهلاً بك يا هندسة! أنا جاهز لمناقشة مشاريعك. إذا أخبرتني بأي قاعدة عمل جديدة أو وضحت لي حالة مشروع معين (مثل اعتماد تمديد أو استلام)، سأحفظها فوراً في ذاكرتي السحابية الدائمة.
+            </div>
+        </div>
+        <div class="p-3 bg-white border-t border-slate-200 flex gap-2">
+            <input type="text" id="chatDrawerInput" onkeypress="if(event.key==='Enter') sendInteractiveChat()" placeholder="اكتب رسالتك أو علمني قاعدة جديدة..." class="flex-1 bg-slate-100 rounded-xl px-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-purple-500">
+            <button onclick="sendInteractiveChat()" class="px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-sm font-bold transition">
+                <i class="fa-solid fa-paper-plane"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- Upload / Edit Project Modal -->
+    <div id="uploadModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl max-w-3xl w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
+            <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
+                <h3 class="text-base sm:text-lg font-bold flex items-center gap-2">
+                    <i class="fa-solid fa-folder-plus text-blue-400"></i>
+                    <span id="uploadModalTitle">رفع مشروع جديد (مجلد OIM)</span>
+                </h3>
+                <button onclick="closeUploadModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+
+            <div class="p-5 sm:p-6 space-y-5 max-h-[82vh] overflow-y-auto custom-scrollbar">
+                <!-- Folder Picker -->
+                <div class="border-2 border-dashed border-blue-300 bg-blue-50/50 rounded-2xl p-5 text-center space-y-3">
+                    <div class="w-12 h-12 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center text-xl mx-auto">
+                        <i class="fa-solid fa-cloud-arrow-up"></i>
+                    </div>
+                    <div>
+                        <p class="text-sm font-bold text-slate-800">اختر مجلد المشروع الكامل من جهازك</p>
+                        <p class="text-xs text-slate-500 mt-0.5">سيتم قراءة هيكل المجلدات (PO, invoices, DN, PLAN, Receipt traveler) وتقسيم الملفات للسحابة</p>
+                    </div>
+                    <div class="flex flex-wrap justify-center gap-3">
+                        <label class="cursor-pointer px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold shadow transition inline-flex items-center gap-2">
+                            <i class="fa-solid fa-folder-open"></i>
+                            <span>اختيار مجلد المشروع (OIM)</span>
+                            <input type="file" id="folderInput" webkitdirectory directory multiple class="hidden" onchange="handleFolderSelection(event)">
+                        </label>
+                        <button type="button" id="aiExtractBtn" onclick="analyzeProjectWithAI()" class="hidden px-4 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white text-xs sm:text-sm font-bold shadow transition inline-flex items-center gap-2">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i>
+                            <span>تعبئة البيانات وتصنيف الملفات بالـ AI</span>
+                        </button>
+                    </div>
+                    <div id="folderSelectionSummary" class="hidden text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl py-2 px-3"></div>
+                </div>
+
+                <!-- Form Fields -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">رقم المشروع (OIM Number) *</label>
+                        <input type="text" id="projOim" placeholder="مثال: 080326028" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">رقم أمر الشراء (PO Number - 6 أرقام)</label>
+                        <input type="text" id="projPoNumber" placeholder="مثال: 446949" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-bold text-slate-700 mb-1">اسم المشروع *</label>
+                        <input type="text" id="projName" placeholder="اسم المشروع الكامل..." class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">قيمة أمر الشراء (SAR)</label>
+                        <input type="text" id="projValue" placeholder="مثال: 450,000.00" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">حالة شهادة الإنجاز (COC)</label>
+                        <select id="projCocStatus" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                            <option value="IN_PROGRESS">قيد التنفيذ / بدون ختم عميل</option>
+                            <option value="COC_APPROVED">معتمدة ومختومة من العميل ✅</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">تاريخ بداية المشروع (PO Start Date)</label>
+                        <input type="date" id="projStartDate" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">تاريخ نهاية المشروع (Promise Date / التمديد المعتمد)</label>
+                        <input type="date" id="projEndDate" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-bold text-slate-700 mb-1">ملاحظات الذكاء الاصطناعي والفروقات المكتشفة</label>
+                        <textarea id="projNotes" rows="3" placeholder="ملاحظات حول نسخ الـ PO، طلبات التمديد، أو حالة الاستلام..." class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none"></textarea>
+                    </div>
+                </div>
+
+                <!-- Categorized Files Preview -->
+                <div id="uploadedFilesPreviewContainer" class="hidden space-y-2">
+                    <h4 class="text-xs font-bold text-slate-700">تصنيف الملفات المكتشفة في المجلد:</h4>
+                    <div id="uploadedFilesList" class="max-h-44 overflow-y-auto custom-scrollbar bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1.5 text-xs"></div>
+                </div>
+
+                <!-- Upload Progress -->
+                <div id="uploadProgressContainer" class="hidden space-y-1.5">
+                    <div class="flex justify-between text-xs font-bold text-blue-700">
+                        <span id="uploadProgressText">جاري رفع الملفات إلى السحابة...</span>
+                        <span id="uploadProgressPercent">0%</span>
+                    </div>
+                    <div class="w-full bg-slate-200 rounded-full h-2.5 overflow-hidden">
+                        <div id="uploadProgressBar" class="bg-blue-600 h-2.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-slate-50 px-6 py-3.5 border-t border-slate-200 flex justify-end gap-3">
+                <button onclick="closeUploadModal()" class="px-4 py-2 rounded-xl bg-white border border-slate-300 text-slate-700 text-sm font-semibold hover:bg-slate-100">إلغاء</button>
+                <button onclick="saveProjectToCloud()" id="saveProjectBtn" class="px-6 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold shadow transition flex items-center gap-2">
+                    <i class="fa-solid fa-cloud-arrow-up"></i>
+                    <span>حفظ ومزامنة في السحابة</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Project Details & Files Viewer Modal -->
+    <div id="projectDetailsModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl max-w-4xl w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
+            <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
+                <div>
+                    <span id="detailOimBadge" class="text-xs font-bold bg-blue-600 px-2.5 py-0.5 rounded-md"></span>
+                    <h3 id="detailProjectTitle" class="text-base sm:text-lg font-bold mt-1"></h3>
+                </div>
+                <button onclick="document.getElementById('projectDetailsModal').classList.add('hidden')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <div id="projectDetailsBody" class="p-6 space-y-5 max-h-[80vh] overflow-y-auto custom-scrollbar"></div>
+        </div>
+    </div>
+
+    <!-- File Preview Modal -->
+    <div id="fileViewerModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
+        <div class="bg-white rounded-2xl max-w-5xl w-full h-[88vh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="bg-slate-900 text-white px-5 py-3 flex items-center justify-between">
+                <div class="flex items-center gap-2 truncate">
+                    <i class="fa-solid fa-file-lines text-blue-400"></i>
+                    <span id="viewerFileName" class="text-sm font-bold truncate"></span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <a id="viewerDownloadBtn" href="#" download class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold flex items-center gap-1.5">
+                        <i class="fa-solid fa-download"></i>
+                        <span>تحميل</span>
+                    </a>
+                    <button onclick="document.getElementById('fileViewerModal').classList.add('hidden')" class="text-slate-400 hover:text-white px-2">
+                        <i class="fa-solid fa-xmark text-xl"></i>
+                    </button>
+                </div>
+            </div>
+            <div id="viewerContentArea" class="flex-1 bg-slate-100 flex items-center justify-center overflow-auto p-4"></div>
+        </div>
+    </div>
+
+    <!-- AI Memory & Rules Modal -->
+    <div id="memoryModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="bg-gradient-to-r from-purple-800 to-indigo-800 text-white px-6 py-4 flex items-center justify-between">
+                <h3 class="text-base sm:text-lg font-bold flex items-center gap-2">
+                    <i class="fa-solid fa-brain"></i>
+                    <span>ذاكرة وقواعد المهندس الذكي (Cloud Memory)</span>
+                </h3>
+                <button onclick="document.getElementById('memoryModal').classList.add('hidden')" class="text-white/80 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <div class="p-6 space-y-4 max-h-[75vh] overflow-y-auto custom-scrollbar">
+                <div class="bg-blue-50 border border-blue-200 rounded-xl p-4 space-y-2">
+                    <label class="block text-xs font-extrabold text-blue-900">🔑 مفتاح Gemini API القياسي (يبدأ بـ AIzaSy...)</label>
+                    <p class="text-[11px] text-blue-700">يتم استخراجه من Google Cloud Credentials أو Google AI Studio مع تفعيل Generative Language API.</p>
+                    <div class="flex gap-2">
+                        <input type="text" id="geminiApiKeyInput" placeholder="AIzaSy..." dir="ltr" class="flex-1 bg-white border border-blue-300 rounded-xl px-3.5 py-2 text-xs font-mono text-slate-800 focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                        <button type="button" onclick="testGeminiApiKey()" id="testApiKeyBtn" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shrink-0">اختبار المفتاح</button>
+                    </div>
+                    <p id="apiKeyTestResult" class="text-xs font-bold hidden"></p>
+                </div>
+                <p class="text-xs sm:text-sm text-slate-600">هذه القواعد محفوظة في السحابة ويتم حقنها في عقل الذكاء الاصطناعي عند كل عملية تحليل أو بحث:</p>
+                <textarea id="aiRulesTextarea" rows="9" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-3.5 text-xs sm:text-sm text-slate-800 leading-relaxed focus:ring-2 focus:ring-purple-500 focus:outline-none"></textarea>
+                <div class="flex flex-wrap justify-between gap-2">
+                    <button onclick="resetDefaultRules()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">استعادة القواعد الافتراضية</button>
+                    <button onclick="saveAiRules()" class="px-5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs sm:text-sm font-bold shadow">حفظ الإعدادات والقواعد في السحابة</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toastNotification" class="hidden fixed top-20 left-1/2 transform -translate-x-1/2 z-50 bg-slate-900 text-white px-5 py-3 rounded-xl shadow-2xl border border-slate-700 text-xs sm:text-sm font-semibold flex items-center gap-2.5">
+        <i id="toastIcon" class="fa-solid fa-circle-info text-blue-400"></i>
+        <span id="toastMessage"></span>
+    </div>
+
+    <!-- Firebase & Application Logic -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Environment & Official Cloud Config
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'my-engineering-projects';
+        const defaultFirebaseConfig = {
+            apiKey: "AIzaSyBCWPW5dNBavQOgRP2TJRdELpOR5RUpkhk",
+            authDomain: "my-engineering-projects.firebaseapp.com",
+            projectId: "my-engineering-projects",
+            storageBucket: "my-engineering-projects.firebasestorage.app",
+            messagingSenderId: "349847572275",
+            appId: "1:349847572275:web:cfd6eeb55047e914b7f846",
+            measurementId: "G-0ZW7XK4Z50"
+        };
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : defaultFirebaseConfig;
+        const runtimeApiKey = "";
+        const DEFAULT_GEMINI_KEY = "AIzaSyBCWPW5dNBavQOgRP2TJRdELpOR5RUpkhk";
+        let customGeminiApiKey = DEFAULT_GEMINI_KEY;
+
+        // Initialize Firebase
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        // Global State
+        let currentUser = null;
+        let allProjects = [];
+        let selectedFolderFiles = [];
+        let editingProjectId = null;
+
+        const DEFAULT_AI_RULES = `1. القاعدة الذهبية لتاريخ نهاية المشروع (PO End Date / Promise Date):
+- تاريخ نهاية المشروع المعتمد يؤخذ حصراً من ملف أمر الشراء (PO) من عمود "Promise Date" (أحدث تاريخ Promise Date في جدول البنود، مثال: 14-SEP-2026 تعني 2026-09-14) أو حقل End Date/Completion Date في الـ PO.
+- إذا وُجد خطاب تمديد رسمي معتمد (Extend / Extension Approval Letter) بتاريخ أحدث من Promise Date، يتم اعتماد تاريخ التمديد المعتمد.
+- يُمنع منعاً باتاً أخذ تاريخ نهاية المشروع من ملفات PLAN أو مخطط الجدول الزمني (KFSH CEO plan).
+
+2. قاعدة تعدد نسخ أوامر الشراء (Multiple PO Versions):
+- إذا وُجد أكثر من ملف PO (مثل PO_44_446949_1 و PO_44_446949_2)، يُعتمد الأحدث (الرقم الأعلى أو التاريخ الأحدث) مع ذكر الفروقات في القيمة أو التاريخ إن وجدت في الملاحظات.
+
+3. قاعدة رقم أمر الشراء (PO Number):
+- رقم أمر الشراء يتكون من 6 أرقام كاملة (مثل 448868 أو 446949). لا تقم بحذف أول رقم أبداً.
+
+4. قاعدة شهادة الإنجاز (COC - Certificate of Completion):
+- ملفات Receipt traveler أو نماذج الإنجاز غير الموقعة وغير المختومة من العميل لا تُعتبر شهادة إنجاز معتمدة (حالتها IN_PROGRESS).
+- تُعتبر شهادة الإنجاز معتمدة (COC_APPROVED) فقط إذا وُجد توقيع وختم رسمي من العميل (مثل مستشفى الملك فيصل التخصصي KFSH) أو كانت مرفقة داخل مجلد invoices/PRINV مع اعتماد رسمي.
+
+5. قاعدة التوجيه الذكي حسب المجلد (Folder-Based Routing):
+- أسئلة الفواتير والمستخلصات -> افحص مجلد invoices وملفات PRINV.
+- أسئلة استلام المواد -> افحص مجلد DN وملفات Materials delivery.
+- أسئلة شهادة الإنجاز -> افحص Receipt traveler و invoices وملفات COC.
+- أسئلة التواريخ والقيمة -> افحص ملفات PO وخطابات التمديد Extend فقط.`;
+
+        let learnedRulesText = DEFAULT_AI_RULES;
+
+        // IndexedDB Helper for Local Instant Cache
+        const IDB_NAME = 'OIM_Cloud_Cache_DB';
+        const IDB_STORE = 'files_cache';
+        function openIDB() {
+            return new Promise((resolve, reject) => {
+                const req = indexedDB.open(IDB_NAME, 1);
+                req.onupgradeneeded = () => req.result.createObjectStore(IDB_STORE);
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => reject(req.error);
+            });
+        }
+        async function saveFileToIDB(key, dataUrl) {
+            try {
+                const idb = await openIDB();
+                const tx = idb.transaction(IDB_STORE, 'readwrite');
+                tx.objectStore(IDB_STORE).put(dataUrl, key);
+            } catch (e) { console.warn('IDB save skipped:', e); }
+        }
+        async function getFileFromIDB(key) {
+            try {
+                const idb = await openIDB();
+                return new Promise((resolve) => {
+                    const tx = idb.transaction(IDB_STORE, 'readonly');
+                    const req = tx.objectStore(IDB_STORE).get(key);
+                    req.onsuccess = () => resolve(req.result || null);
+                    req.onerror = () => resolve(null);
+                });
+            } catch (e) { return null; }
+        }
+
+        // Cloud Chunked File Storage (Enables Full Cross-Device Sync: Laptop <-> Mobile)
+        const CHUNK_SIZE = 700000;
+        async function uploadFileChunksToCloud(projectId, fileId, base64DataUrl, mimeType, fileName) {
+            await saveFileToIDB(`${projectId}_${fileId}`, base64DataUrl);
+            const totalChunks = Math.ceil(base64DataUrl.length / CHUNK_SIZE);
+            const metaRef = doc(db, 'artifacts', appId, 'public', 'data', 'project_file_meta', `${projectId}_${fileId}`);
+            await setDoc(metaRef, {
+                projectId,
+                fileId,
+                fileName,
+                mimeType,
+                totalChunks,
+                updatedAt: new Date().toISOString()
+            });
+            for (let i = 0; i < totalChunks; i++) {
+                const chunkData = base64DataUrl.slice(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE);
+                const chunkRef = doc(db, 'artifacts', appId, 'public', 'data', 'project_file_chunks', `${projectId}_${fileId}_${i}`);
+                await setDoc(chunkRef, { projectId, fileId, index: i, data: chunkData });
+            }
+        }
+
+        async function fetchFileContentFromCloud(projectId, fileId) {
+            const cached = await getFileFromIDB(`${projectId}_${fileId}`);
+            if (cached) return cached;
+
+            try {
+                const metaRef = doc(db, 'artifacts', appId, 'public', 'data', 'project_file_meta', `${projectId}_${fileId}`);
+                const metaSnap = await getDoc(metaRef);
+                if (!metaSnap.exists()) return null;
+                const { totalChunks } = metaSnap.data();
+                let assembled = "";
+                for (let i = 0; i < totalChunks; i++) {
+                    const chunkRef = doc(db, 'artifacts', appId, 'public', 'data', 'project_file_chunks', `${projectId}_${fileId}_${i}`);
+                    const chunkSnap = await getDoc(chunkRef);
+                    if (chunkSnap.exists()) {
+                        assembled += chunkSnap.data().data;
+                    }
+                }
+                if (assembled) {
+                    await saveFileToIDB(`${projectId}_${fileId}`, assembled);
+                    return assembled;
+                }
+            } catch (e) {
+                console.error("Error assembling file from cloud:", e);
+            }
+            return null;
+        }
+
+        // Toast Helper
+        window.showToast = function(msg, type = 'info') {
+            const toast = document.getElementById('toastNotification');
+            const icon = document.getElementById('toastIcon');
+            document.getElementById('toastMessage').textContent = msg;
+            icon.className = type === 'success' ? 'fa-solid fa-circle-check text-emerald-400' :
+                             type === 'error' ? 'fa-solid fa-circle-exclamation text-rose-400' :
+                             'fa-solid fa-circle-info text-blue-400';
+            toast.classList.remove('hidden');
+            setTimeout(() => toast.classList.add('hidden'), 4500);
+        };
+
+        // Update Cloud Status Indicator
+        function updateCloudStatus(connected, text) {
+            const badge = document.getElementById('cloudStatusBadge');
+            if (connected) {
+                badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span><span class="text-emerald-300 font-semibold">${text}</span>`;
+            } else {
+                badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-500"></span><span class="text-rose-300 font-semibold">${text}</span>`;
+            }
+        }
+
+        // Auth & Realtime Firestore Listeners
+        async function initAuth() {
+            try {
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+            } catch (error) {
+                console.error("Auth Error:", error);
+                updateCloudStatus(false, "خطأ في المصادقة السحابية");
+            }
+        }
+
+        onAuthStateChanged(auth, async (user) => {
+            if (!user) return;
+            currentUser = user;
+            updateCloudStatus(true, "متصل بالسحابة");
+
+            try {
+                const rulesRef = doc(db, 'artifacts', appId, 'public', 'data', 'ai_settings', 'rules_v1');
+                const rulesSnap = await getDoc(rulesRef);
+                if (rulesSnap.exists()) {
+                    if (rulesSnap.data().rulesText) learnedRulesText = rulesSnap.data().rulesText;
+                    if (rulesSnap.data().geminiApiKey && rulesSnap.data().geminiApiKey.startsWith("AIza")) {
+                        customGeminiApiKey = rulesSnap.data().geminiApiKey;
+                    }
+                }
+            } catch (e) {
+                console.warn("Could not load custom rules, using defaults.");
+            }
+
+            const projectsCol = collection(db, 'artifacts', appId, 'public', 'data', 'oim_projects');
+            onSnapshot(projectsCol, (snapshot) => {
+                allProjects = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+                allProjects.sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+                renderProjects();
+                updateStats();
+                updateProjectFilterDropdown();
+            }, (err) => {
+                console.error("Firestore Snapshot Error:", err);
+                updateCloudStatus(false, "تعذر قراءة قاعدة البيانات");
+            });
+        });
+
+        initAuth();
+
+        // Folder Classification Logic
+        function classifyFileByPath(relativePath, fileName) {
+            const p = (relativePath + '/' + fileName).toLowerCase();
+            if (p.includes('/invoices') || p.includes('prinv') || p.includes('invoice') || p.includes('unbilled') || p.includes('مستخلص') || p.includes('فاتور')) {
+                return { category: 'INVOICES', label: 'فواتير / مستخلصات (invoices)', color: 'bg-amber-100 text-amber-800' };
+            }
+            if (p.includes('/dn') || p.includes('delivery') || p.includes('material') || p.includes('تسليم') || p.includes('استلام')) {
+                return { category: 'DN', label: 'استلام مواد (DN)', color: 'bg-emerald-100 text-emerald-800' };
+            }
+            if (p.includes('receipt traveler') || p.includes('completion') || p.includes('coc') || p.includes('شهادة') || p.includes('انجاز') || p.includes('إنجاز')) {
+                return { category: 'COC', label: 'شهادة إنجاز (COC / Receipt)', color: 'bg-purple-100 text-purple-800' };
+            }
+            if (p.includes('extend') || p.includes('extension') || p.includes('تمديد')) {
+                return { category: 'EXTEND', label: 'خطاب تمديد (Extend)', color: 'bg-rose-100 text-rose-800' };
+            }
+            if (p.includes('po_') || p.includes('po ') || p.includes('purchase') || p.includes('أمر شراء') || p.includes('امر شراء')) {
+                return { category: 'PO', label: 'أمر شراء (PO)', color: 'bg-blue-100 text-blue-800' };
+            }
+            if (p.includes('/plan') || p.includes('ceo plan') || p.includes('schedule') || p.includes('مخطط') || p.includes('خطة')) {
+                return { category: 'PLAN', label: 'مخططات وجدول زمني (PLAN)', color: 'bg-slate-200 text-slate-700' };
+            }
+            if (p.includes('boq') || p.includes('كميات') || p.includes('سعر')) {
+                return { category: 'BOQ', label: 'جدول كميات (BOQ)', color: 'bg-cyan-100 text-cyan-800' };
+            }
+            return { category: 'OTHER', label: 'مستندات أخرى', color: 'bg-slate-100 text-slate-600' };
+        }
+
+        function detectTargetFolderScope(query) {
+            const q = query.toLowerCase();
+            if (q.includes('فاتور') || q.includes('فواتير') || q.includes('مستخلص') || q.includes('invoice') || q.includes('prinv') || q.includes('مطالب')) {
+                return { scopeName: 'مجلد الفواتير (invoices & PRINV)', categories: ['INVOICES', 'COC'] };
+            }
+            if (q.includes('مواد') || q.includes('توريد') || q.includes('استلام') || q.includes('dn') || q.includes('delivery')) {
+                return { scopeName: 'مجلد استلام المواد (DN)', categories: ['DN'] };
+            }
+            if (q.includes('شهادة') || q.includes('انجاز') || q.includes('إنجاز') || q.includes('coc') || q.includes('ختم') || q.includes('مختوم') || q.includes('receipt')) {
+                return { scopeName: 'ملفات شهادة الإنجاز (COC & Receipt traveler & invoices)', categories: ['COC', 'INVOICES'] };
+            }
+            if (q.includes('نهاية') || q.includes('ينتهي') || q.includes('بداية') || q.includes('يبدأ') || q.includes('تمديد') || q.includes('promise') || q.includes('قيمة') || q.includes('po') || q.includes('أمر شراء')) {
+                return { scopeName: 'ملفات أمر الشراء والتمديد (PO & Extend)', categories: ['PO', 'EXTEND'] };
+            }
+            if (q.includes('خطة') || q.includes('مخطط') || q.includes('جدول زمني') || q.includes('plan')) {
+                return { scopeName: 'مجلد المخططات (PLAN)', categories: ['PLAN'] };
+            }
+            if (q.includes('كميات') || q.includes('boq') || q.includes('أسعار')) {
+                return { scopeName: 'جدول الكميات (BOQ)', categories: ['BOQ'] };
+            }
+            return { scopeName: 'جميع المستندات الرئيسية (PO, Extend, COC, Invoices, DN)', categories: ['PO', 'EXTEND', 'COC', 'INVOICES', 'DN', 'BOQ', 'OTHER'] };
+        }
+
+        function readFileAsDataURL(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+
+        async function extractExcelOrTextPreview(file) {
+            const name = file.name.toLowerCase();
+            if (name.endsWith('.xlsx') || name.endsWith('.xls') || name.endsWith('.csv')) {
+                try {
+                    const buf = await file.arrayBuffer();
+                    const wb = XLSX.read(buf, { type: 'array' });
+                    let textOut = "";
+                    wb.SheetNames.slice(0, 3).forEach(sheetName => {
+                        const csv = XLSX.utils.sheet_to_csv(wb.Sheets[sheetName]);
+                        textOut += `[Sheet: ${sheetName}]\n${csv.slice(0, 2000)}\n`;
+                    });
+                    return textOut;
+                } catch (e) { return ""; }
+            }
+            if (name.endsWith('.txt') || name.endsWith('.json')) {
+                const txt = await file.text();
+                return txt.slice(0, 3000);
+            }
+            return "";
+        }
+
+        // Handle Folder Selection
+        window.handleFolderSelection = async function(event) {
+            const files = Array.from(event.target.files || []);
+            if (!files.length) return;
+
+            selectedFolderFiles = [];
+            const rootFolderName = files[0].webkitRelativePath ? files[0].webkitRelativePath.split('/')[0] : '';
+
+            const oimMatch = rootFolderName.match(/(\d{7,10})/);
+            if (oimMatch && !document.getElementById('projOim').value) {
+                document.getElementById('projOim').value = oimMatch[1];
+            }
+            if (rootFolderName && !document.getElementById('projName').value) {
+                const cleanName = rootFolderName.replace(/^\d+[\s\-_]*/, '').trim();
+                document.getElementById('projName').value = cleanName || rootFolderName;
+            }
+
+            const listContainer = document.getElementById('uploadedFilesList');
+            listContainer.innerHTML = '';
+
+            for (let idx = 0; idx < files.length; idx++) {
+                const f = files[idx];
+                if (f.name.startsWith('.') || f.name === 'Thumbs.db') continue;
+
+                const relPath = f.webkitRelativePath || f.name;
+                const classification = classifyFileByPath(relPath, f.name);
+                const fileId = `f_${idx}_${Date.now()}`;
+
+                if (classification.category === 'PO' && !document.getElementById('projPoNumber').value) {
+                    const poMatch = f.name.match(/PO[_\-\s]*(?:44[_\-\s]*)?(\d{6})/i) || f.name.match(/(\d{6})/);
+                    if (poMatch) {
+                        document.getElementById('projPoNumber').value = poMatch[1];
+                    }
+                }
+
+                const textSnippet = await extractExcelOrTextPreview(f);
+                selectedFolderFiles.push({
+                    fileId,
+                    fileName: f.name,
+                    relativePath: relPath,
+                    size: f.size,
+                    mimeType: f.type || (f.name.toLowerCase().endsWith('.pdf') ? 'application/pdf' : 'application/octet-stream'),
+                    category: classification.category,
+                    categoryLabel: classification.label,
+                    textSnippet,
+                    rawFile: f
+                });
+
+                const row = document.createElement('div');
+                row.className = 'flex items-center justify-between bg-white px-2.5 py-1.5 rounded-lg border border-slate-200';
+                row.innerHTML = `
+                    <div class="truncate flex-1 pl-2">
+                        <span class="font-bold text-slate-700">${f.name}</span>
+                        <span class="text-[10px] text-slate-400 block truncate">${relPath}</span>
+                    </div>
+                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-md shrink-0 ${classification.color}">${classification.label}</span>
+                `;
+                listContainer.appendChild(row);
+            }
+
+            document.getElementById('folderSelectionSummary').textContent = `تم تجهيز ${selectedFolderFiles.length} ملف من مجلد "${rootFolderName}" وجاهز للتحليل والرفع السحابي.`;
+            document.getElementById('folderSelectionSummary').classList.remove('hidden');
+            document.getElementById('uploadedFilesPreviewContainer').classList.remove('hidden');
+            document.getElementById('aiExtractBtn').classList.remove('hidden');
+        };
+
+        // Gemini API Call Helper with Exponential Backoff
+        async function callGeminiAPI(parts, systemInstruction = "") {
+            const isPreviewEnv = typeof __firebase_config !== 'undefined';
+            const inputKey = document.getElementById('geminiApiKeyInput')?.value?.trim() || "";
+            const rulesKeyMatch = (learnedRulesText || "").match(/AIza[0-9A-Za-z\-_]{35}/);
+            let activeKey = isPreviewEnv ? runtimeApiKey : (inputKey.startsWith('AIza') ? inputKey : (rulesKeyMatch ? rulesKeyMatch[0] : (customGeminiApiKey || DEFAULT_GEMINI_KEY)));
+            const modelName = isPreviewEnv ? "gemini-3-flash-preview" : "gemini-2.5-flash";
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${activeKey}`;
+
+            const payload = {
+                contents: [{ role: "user", parts }]
+            };
+            if (systemInstruction) {
+                payload.systemInstruction = { parts: [{ text: systemInstruction }] };
+            }
+
+            let delay = 1000;
+            for (let attempt = 0; attempt < 4; attempt++) {
+                try {
+                    const res = await fetch(url, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    if (!res.ok) {
+                        const errText = await res.text();
+                        if (res.status === 429 && attempt < 3) {
+                            await new Promise(r => setTimeout(r, delay));
+                            delay *= 2;
+                            continue;
+                        }
+                        throw new Error(`HTTP ${res.status}: ${errText}`);
+                    }
+                    const data = await res.json();
+                    return data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+                } catch (err) {
+                    if (attempt === 3) throw err;
+                    await new Promise(r => setTimeout(r, delay));
+                    delay *= 2;
+                }
+            }
+        }
+
+        // Test Gemini API Key
+        window.testGeminiApiKey = async function() {
+            const btn = document.getElementById('testApiKeyBtn');
+            const resEl = document.getElementById('apiKeyTestResult');
+            const keyVal = document.getElementById('geminiApiKeyInput').value.trim();
+            if (!keyVal.startsWith('AIza')) {
+                resEl.textContent = "❌ المفتاح يجب أن يبدأ بـ AIzaSy...";
+                resEl.className = "text-xs font-bold text-rose-600 block";
+                return;
+            }
+            btn.disabled = true;
+            btn.textContent = "جاري الفحص...";
+            try {
+                const reply = await callGeminiAPI([{ text: "قل كلمة: جاهز" }]);
+                resEl.textContent = `✅ المفتاح شغال 100%! (رد Gemini: ${reply.trim()})`;
+                resEl.className = "text-xs font-bold text-emerald-600 block";
+            } catch (err) {
+                resEl.textContent = `❌ فشل الاختبار: ${err.message}`;
+                resEl.className = "text-xs font-bold text-rose-600 block";
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "اختبار المفتاح";
+            }
+        };
+
+        // AI Extraction for Selected Folder
+        window.analyzeProjectWithAI = async function() {
+            if (!selectedFolderFiles.length) return;
+            const btn = document.getElementById('aiExtractBtn');
+            const origHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> <span>جاري قراءة الـ PO والمستندات بالـ AI...</span>`;
+
+            try {
+                const priorityOrder = { 'PO': 1, 'EXTEND': 2, 'COC': 3, 'INVOICES': 4, 'DN': 5, 'BOQ': 6, 'OTHER': 7, 'PLAN': 8 };
+                const sortedFiles = [...selectedFolderFiles].sort((a, b) => (priorityOrder[a.category] || 9) - (priorityOrder[b.category] || 9));
+
+                const parts = [{
+                    text: `قم بتحليل ملفات هذا المشروع الهندسي واستخرج البيانات بدقة في صيغة JSON فقط بدون أي نص إضافي:
+{
+  "oimNumber": "رقم المشروع",
+  "poNumber": "رقم أمر الشراء 6 أرقام كاملة",
+  "projectName": "اسم المشروع",
+  "poValue": "إجمالي قيمة أمر الشراء بالريال",
+  "startDate": "YYYY-MM-DD",
+  "endDate": "YYYY-MM-DD (تاريخ Promise Date المعتمد في أحدث PO أو التمديد الرسمي المعتمد فقط)",
+  "cocStatus": "COC_APPROVED أو IN_PROGRESS",
+  "notes": "ملخص دقيق عن نسخ الـ PO والفروقات بينها، حالة التمديد، وحالة شهادة الإنجاز والفواتير"
+}
+
+قائمة جميع ملفات المشروع ومساراتها:
+${sortedFiles.map(f => `- [${f.category}] ${f.relativePath}`).join('\n')}`
+                }];
+
+                let attachedCount = 0;
+                for (const f of sortedFiles) {
+                    if (f.category === 'PLAN') continue;
+                    if (f.textSnippet) {
+                        parts.push({ text: `\n--- محتوى ملف ${f.relativePath} ---\n${f.textSnippet}` });
+                    } else if (attachedCount < 6 && f.rawFile && f.size < 4500000 && (f.mimeType === 'application/pdf' || f.mimeType.startsWith('image/'))) {
+                        const dataUrl = await readFileAsDataURL(f.rawFile);
+                        const base64 = dataUrl.split(',')[1];
+                        parts.push({ text: `\n--- مرفق ملف: ${f.relativePath} ---` });
+                        parts.push({ inlineData: { mimeType: f.mimeType, data: base64 } });
+                        attachedCount++;
+                    }
+                }
+
+                const rawResponse = await callGeminiAPI(parts, learnedRulesText);
+                const jsonMatch = rawResponse.match(/\{[\s\S]*\}/);
+                if (jsonMatch) {
+                    const parsed = JSON.parse(jsonMatch[0]);
+                    if (parsed.oimNumber) document.getElementById('projOim').value = parsed.oimNumber;
+                    if (parsed.poNumber) document.getElementById('projPoNumber').value = parsed.poNumber;
+                    if (parsed.projectName) document.getElementById('projName').value = parsed.projectName;
+                    if (parsed.poValue) document.getElementById('projValue').value = parsed.poValue;
+                    if (parsed.startDate && /^\d{4}-\d{2}-\d{2}$/.test(parsed.startDate)) document.getElementById('projStartDate').value = parsed.startDate;
+                    if (parsed.endDate && /^\d{4}-\d{2}-\d{2}$/.test(parsed.endDate)) document.getElementById('projEndDate').value = parsed.endDate;
+                    if (parsed.cocStatus === 'COC_APPROVED' || parsed.cocStatus === 'IN_PROGRESS') document.getElementById('projCocStatus').value = parsed.cocStatus;
+                    if (parsed.notes) document.getElementById('projNotes').value = parsed.notes;
+                    showToast("تم استخراج البيانات وتطبيق القواعد الهندسية بنجاح!", "success");
+                }
+            } catch (err) {
+                console.error(err);
+                showToast("حدث خطأ أثناء القراءة بالـ AI: " + err.message, "error");
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = origHtml;
+            }
+        };
+
+        // Save Project & Sync Files to Firestore Cloud
+        window.saveProjectToCloud = async function() {
+            if (!currentUser) {
+                showToast("يرجى الانتظار حتى يكتمل الاتصال بالسحابة", "error");
+                return;
+            }
+            const oim = document.getElementById('projOim').value.trim();
+            const name = document.getElementById('projName').value.trim();
+            if (!oim || !name) {
+                showToast("رقم المشروع (OIM) واسم المشروع مطلوبان", "error");
+                return;
+            }
+
+            const btn = document.getElementById('saveProjectBtn');
+            btn.disabled = true;
+            const progBox = document.getElementById('uploadProgressContainer');
+            const progBar = document.getElementById('uploadProgressBar');
+            const progText = document.getElementById('uploadProgressText');
+            const progPct = document.getElementById('uploadProgressPercent');
+            progBox.classList.remove('hidden');
+
+            try {
+                const projectId = editingProjectId || `oim_${oim.replace(/[^a-zA-Z0-9]/g, '_')}`;
+                const existingProj = allProjects.find(p => p.id === projectId);
+                let finalFilesMeta = existingProj ? [...(existingProj.files || [])] : [];
+
+                if (selectedFolderFiles.length > 0) {
+                    finalFilesMeta = [];
+                    for (let i = 0; i < selectedFolderFiles.length; i++) {
+                        const f = selectedFolderFiles[i];
+                        const pct = Math.round(((i + 1) / selectedFolderFiles.length) * 100);
+                        progBar.style.width = `${pct}%`;
+                        progPct.textContent = `${pct}%`;
+                        progText.textContent = `مزامنة ملف (${i + 1}/${selectedFolderFiles.length}): ${f.fileName}`;
+
+                        const dataUrl = await readFileAsDataURL(f.rawFile);
+                        await uploadFileChunksToCloud(projectId, f.fileId, dataUrl, f.mimeType, f.fileName);
+
+                        finalFilesMeta.push({
+                            fileId: f.fileId,
+                            fileName: f.fileName,
+                            relativePath: f.relativePath,
+                            size: f.size,
+                            mimeType: f.mimeType,
+                            category: f.category,
+                            categoryLabel: f.categoryLabel,
+                            textSnippet: f.textSnippet || ""
+                        });
+                    }
+                }
+
+                const projectPayload = {
+                    oimNumber: oim,
+                    poNumber: document.getElementById('projPoNumber').value.trim(),
+                    projectName: name,
+                    poValue: document.getElementById('projValue').value.trim(),
+                    cocStatus: document.getElementById('projCocStatus').value,
+                    startDate: document.getElementById('projStartDate').value,
+                    endDate: document.getElementById('projEndDate').value,
+                    notes: document.getElementById('projNotes').value.trim(),
+                    files: finalFilesMeta,
+                    updatedAt: new Date().toISOString()
+                };
+
+                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'oim_projects', projectId), projectPayload);
+                showToast("تم حفظ المشروع ومزامنة جميع ملفاته في السحابة بنجاح!", "success");
+                closeUploadModal();
+            } catch (err) {
+                console.error("Save Error:", err);
+                showToast("فشل الحفظ السحابي: " + err.message, "error");
+            } finally {
+                btn.disabled = false;
+                progBox.classList.add('hidden');
+                progBar.style.width = '0%';
+            }
+        };
+
+        // Smart Folder-Routed AI Search
+        window.quickSearch = function(text) {
+            document.getElementById('aiSearchInput').value = text;
+            performAiSearch();
+        };
+
+        window.performAiSearch = async function() {
+            const query = document.getElementById('aiSearchInput').value.trim();
+            if (!query) return;
+            if (!allProjects.length) {
+                showToast("لا توجد مشاريع مرفوعة للبحث فيها بعد", "info");
+                return;
+            }
+
+            const btn = document.getElementById('aiSearchBtn');
+            const origHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> <span>جاري الفحص...</span>`;
+
+            try {
+                const selectedProjId = document.getElementById('searchProjectFilter').value;
+                const routeInfo = detectTargetFolderScope(query);
+
+                let targetProjects = allProjects;
+                if (selectedProjId !== 'ALL') {
+                    targetProjects = allProjects.filter(p => p.id === selectedProjId);
+                } else {
+                    const matchedByQuery = allProjects.filter(p =>
+                        (p.oimNumber && query.includes(p.oimNumber)) ||
+                        (p.poNumber && query.includes(p.poNumber)) ||
+                        (p.projectName && query.toLowerCase().includes(p.projectName.toLowerCase().slice(0, 12)))
+                    );
+                    if (matchedByQuery.length > 0) targetProjects = matchedByQuery;
+                }
+
+                const parts = [{
+                    text: `سؤال المستخدم: "${query}"
+نطاق التوجيه الذكي للمجلدات: ${routeInfo.scopeName}
+
+بيانات المشاريع المستهدفة في قاعدة البيانات:
+${targetProjects.map(p => `
+- مشروع OIM: ${p.oimNumber} | PO: ${p.poNumber || 'غير محدد'} | الاسم: ${p.projectName}
+  القيمة: ${p.poValue || 'غير محدد'} | البداية: ${p.startDate || '-'} | النهاية المعتمدة: ${p.endDate || '-'} | حالة COC: ${p.cocStatus}
+  ملاحظات: ${p.notes || 'لا يوجد'}
+  الملفات داخل نطاق البحث (${routeInfo.scopeName}):
+  ${(p.files || []).filter(f => routeInfo.categories.includes(f.category)).map(f => `  * [${f.category}] ${f.relativePath} (ID: ${p.id}::${f.fileId})`).join('\n') || '  (لا توجد ملفات مصنفة في هذا المجلد الفرعي تحديداً)'}
+`).join('\n')}
+
+أجب بدقة واحترافية باللغة العربية، واذكر أسماء الملفات والمجلدات التي اعتمدت عليها.`
+                }];
+
+                let attachedDocs = 0;
+                const candidateFiles = [];
+                for (const p of targetProjects.slice(0, 3)) {
+                    const scopedFiles = (p.files || []).filter(f => routeInfo.categories.includes(f.category));
+                    for (const f of scopedFiles) {
+                        if (f.textSnippet) {
+                            parts.push({ text: `\n[محتوى ${p.oimNumber} / ${f.relativePath}]:\n${f.textSnippet}` });
+                        } else if (attachedDocs < 5 && (f.mimeType === 'application/pdf' || f.mimeType.startsWith('image/'))) {
+                            const dataUrl = await fetchFileContentFromCloud(p.id, f.fileId);
+                            if (dataUrl) {
+                                const base64 = dataUrl.split(',')[1];
+                                parts.push({ text: `\n[مرفق ${p.oimNumber} / ${f.relativePath}]:` });
+                                parts.push({ inlineData: { mimeType: f.mimeType, data: base64 } });
+                                attachedDocs++;
+                            }
+                        }
+                        candidateFiles.push({ projectId: p.id, oim: p.oimNumber, ...f });
+                    }
+                }
+
+                const answer = await callGeminiAPI(parts, learnedRulesText);
+                document.getElementById('searchRouteBadge').textContent = `المسار: ${routeInfo.scopeName}`;
+                document.getElementById('aiSearchAnswerContent').textContent = answer;
+
+                const refContainer = document.getElementById('aiSearchReferencedFiles');
+                refContainer.innerHTML = '';
+                if (candidateFiles.length > 0) {
+                    const label = document.createElement('span');
+                    label.className = 'text-xs font-bold text-slate-500 self-center ml-1';
+                    label.textContent = 'الملفات المفحوصة:';
+                    refContainer.appendChild(label);
+
+                    candidateFiles.slice(0, 8).forEach(cf => {
+                        const chip = document.createElement('button');
+                        chip.className = 'text-xs bg-white hover:bg-blue-600 hover:text-white text-blue-700 border border-blue-200 px-2.5 py-1 rounded-lg font-semibold transition flex items-center gap-1.5 shadow-sm';
+                        chip.innerHTML = `<i class="fa-solid fa-file-pdf"></i> <span>[${cf.oim}] ${cf.fileName}</span>`;
+                        chip.onclick = () => previewCloudFile(cf.projectId, cf.fileId, cf.fileName, cf.mimeType);
+                        refContainer.appendChild(chip);
+                    });
+                }
+
+                document.getElementById('aiSearchResultBox').classList.remove('hidden');
+            } catch (err) {
+                console.error(err);
+                showToast("حدث خطأ أثناء البحث الذكي: " + err.message, "error");
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = origHtml;
+            }
+        };
+
+        // Interactive AI Learning Chat
+        window.toggleChatDrawer = function() {
+            document.getElementById('aiChatDrawer').classList.toggle('hidden');
+        };
+
+        window.sendInteractiveChat = async function() {
+            const input = document.getElementById('chatDrawerInput');
+            const msg = input.value.trim();
+            if (!msg) return;
+            input.value = '';
+
+            const box = document.getElementById('chatMessagesContainer');
+            const userBubble = document.createElement('div');
+            userBubble.className = 'bg-purple-600 text-white rounded-2xl rounded-tl-none p-3 mr-8 shadow-sm';
+            userBubble.textContent = msg;
+            box.appendChild(userBubble);
+            box.scrollTop = box.scrollHeight;
+
+            const loadingBubble = document.createElement('div');
+            loadingBubble.className = 'bg-white border border-slate-200 rounded-2xl rounded-tr-none p-3 ml-8 text-slate-400';
+            loadingBubble.innerHTML = '<i class="fa-solid fa-ellipsis fa-fade"></i> جاري التفكير والتعلم...';
+            box.appendChild(loadingBubble);
+            box.scrollTop = box.scrollHeight;
+
+            try {
+                const systemPrompt = `${learnedRulesText}
+
+أنت المهندس الذكي التفاعلي للمستخدم. لديك ملخص بجميع مشاريعه الحالية:
+${allProjects.map(p => `- OIM ${p.oimNumber} (${p.projectName}): PO=${p.poNumber}, Value=${p.poValue}, EndDate=${p.endDate}, COC=${p.cocStatus}, Notes=${p.notes}`).join('\n')}
+
+مهمة خاصة بالتعلم المستمر:
+إذا قام المستخدم بتصحيح معلومة أو إعطائك قاعدة عمل جديدة أو توضيح خاص بمشروع معين يجب تذكره مستقبلاً، أضف في نهاية ردك سطراً بهذا التنسيق الدقيق ليتم حفظه تلقائياً في ذاكرتك السحابية:
+[LEARN_RULE: اكتب القاعدة الجديدة المستفادة هنا باختصار ووضوح]`;
+
+                const reply = await callGeminiAPI([{ text: msg }], systemPrompt);
+                let cleanReply = reply;
+                const ruleMatch = reply.match(/\[LEARN_RULE:\s*([\s\S]*?)\]/);
+                if (ruleMatch && ruleMatch[1]) {
+                    const newRule = ruleMatch[1].trim();
+                    cleanReply = reply.replace(ruleMatch[0], '').trim();
+                    learnedRulesText += `\n- ${newRule}`;
+                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'ai_settings', 'rules_v1'), {
+                        rulesText: learnedRulesText,
+                        geminiApiKey: customGeminiApiKey,
+                        updatedAt: new Date().toISOString()
+                    }, { merge: true });
+                    showToast("تم حفظ القاعدة الجديدة في ذاكرة الذكاء الاصطناعي السحابية!", "success");
+                }
+
+                loadingBubble.className = 'bg-white border border-slate-200 rounded-2xl rounded-tr-none p-3 ml-8 text-slate-700 shadow-sm whitespace-pre-line';
+                loadingBubble.textContent = cleanReply;
+            } catch (err) {
+                loadingBubble.textContent = "عذراً، حدث خطأ في الاتصال: " + err.message;
+            }
+            box.scrollTop = box.scrollHeight;
+        };
+
+        // Preview File from Cloud / IDB
+        window.previewCloudFile = async function(projectId, fileId, fileName, mimeType) {
+            const modal = document.getElementById('fileViewerModal');
+            const contentArea = document.getElementById('viewerContentArea');
+            document.getElementById('viewerFileName').textContent = fileName;
+            contentArea.innerHTML = `<div class="text-center space-y-2"><i class="fa-solid fa-spinner fa-spin text-3xl text-blue-600"></i><p class="text-sm font-bold text-slate-600">جاري جلب الملف من السحابة...</p></div>`;
+            modal.classList.remove('hidden');
+
+            const dataUrl = await fetchFileContentFromCloud(projectId, fileId);
+            if (!dataUrl) {
+                contentArea.innerHTML = `<p class="text-sm font-bold text-rose-600">تعذر العثور على محتوى الملف في السحابة.</p>`;
+                return;
+            }
+
+            const dlBtn = document.getElementById('viewerDownloadBtn');
+            dlBtn.href = dataUrl;
+            dlBtn.download = fileName;
+
+            if (mimeType === 'application/pdf' || fileName.toLowerCase().endsWith('.pdf')) {
+                contentArea.innerHTML = `<iframe src="${dataUrl}" class="w-full h-full rounded-xl border-0"></iframe>`;
+            } else if (mimeType.startsWith('image/')) {
+                contentArea.innerHTML = `<img src="${dataUrl}" alt="${fileName}" class="max-w-full max-h-full rounded-xl shadow object-contain">`;
+            } else {
+                contentArea.innerHTML = `<div class="text-center space-y-3 bg-white p-8 rounded-2xl shadow"><i class="fa-solid fa-file-arrow-down text-4xl text-blue-600"></i><p class="text-sm font-bold text-slate-800">${fileName}</p><p class="text-xs text-slate-500">هذا النوع من الملفات جاهز للتحميل المباشر على جهازك</p><a href="${dataUrl}" download="${fileName}" class="inline-block px-5 py-2.5 rounded-xl bg-blue-600 text-white text-xs font-bold">تحميل الملف الآن</a></div>`;
+            }
+        };
+
+        // Render Projects & Stats
+        window.renderProjects = function() {
+            const grid = document.getElementById('projectsGrid');
+            const emptyState = document.getElementById('emptyProjectsState');
+            const q = document.getElementById('filterInput').value.toLowerCase().trim();
+            const statusF = document.getElementById('statusFilter').value;
+
+            const filtered = allProjects.filter(p => {
+                const matchesText = !q ||
+                    (p.oimNumber || '').toLowerCase().includes(q) ||
+                    (p.poNumber || '').toLowerCase().includes(q) ||
+                    (p.projectName || '').toLowerCase().includes(q);
+                const matchesStatus = statusF === 'ALL' || p.cocStatus === statusF;
+                return matchesText && matchesStatus;
+            });
+
+            grid.innerHTML = '';
+            if (!filtered.length) {
+                emptyState.classList.remove('hidden');
+                return;
+            }
+            emptyState.classList.add('hidden');
+
+            filtered.forEach(p => {
+                const isApproved = p.cocStatus === 'COC_APPROVED';
+                const card = document.createElement('div');
+                card.className = 'glass-card rounded-2xl p-5 shadow-sm hover:shadow-md transition flex flex-col justify-between space-y-4';
+                card.innerHTML = `
+                    <div class="space-y-2.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-xs font-extrabold bg-blue-50 text-blue-700 border border-blue-200 px-2.5 py-1 rounded-lg">OIM: ${p.oimNumber}</span>
+                            <span class="text-[11px] font-bold px-2.5 py-1 rounded-full ${isApproved ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+                                ${isApproved ? '✅ COC معتمد' : '⏳ قيد التنفيذ'}
+                            </span>
+                        </div>
+                        <h3 class="text-sm sm:text-base font-bold text-slate-800 line-clamp-2" title="${p.projectName}">${p.projectName}</h3>
+                        <div class="grid grid-cols-2 gap-2 text-xs bg-slate-50 p-3 rounded-xl border border-slate-100">
+                            <div>
+                                <span class="text-slate-400 block">أمر الشراء (PO)</span>
+                                <span class="font-bold text-slate-700">${p.poNumber || '—'}</span>
+                            </div>
+                            <div>
+                                <span class="text-slate-400 block">قيمة العقد</span>
+                                <span class="font-bold text-indigo-700">${p.poValue ? p.poValue + ' SAR' : '—'}</span>
+                            </div>
+                            <div>
+                                <span class="text-slate-400 block">تاريخ البداية</span>
+                                <span class="font-semibold text-slate-700">${p.startDate || '—'}</span>
+                            </div>
+                            <div>
+                                <span class="text-slate-400 block">النهاية المعتمدة</span>
+                                <span class="font-bold text-rose-700">${p.endDate || '—'}</span>
+                            </div>
+                        </div>
+                        ${p.notes ? `<p class="text-xs text-slate-500 line-clamp-2 bg-amber-50/50 p-2 rounded-lg border border-amber-100">${p.notes}</p>` : ''}
+                    </div>
+                    <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                        <button onclick="openProjectDetails('${p.id}')" class="flex-1 py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-folder-open text-blue-400"></i>
+                            <span>المجلدات والملفات (${(p.files || []).length})</span>
+                        </button>
+                        <button onclick="editProject('${p.id}')" class="p-2 rounded-xl bg-slate-100 hover:bg-blue-100 text-slate-600 hover:text-blue-700 transition" title="تعديل">
+                            <i class="fa-solid fa-pen-to-square"></i>
+                        </button>
+                        <button onclick="deleteProject('${p.id}')" class="p-2 rounded-xl bg-slate-100 hover:bg-rose-100 text-slate-600 hover:text-rose-700 transition" title="حذف">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        };
+
+        function updateStats() {
+            document.getElementById('statTotalProjects').textContent = allProjects.length;
+            const approved = allProjects.filter(p => p.cocStatus === 'COC_APPROVED').length;
+            document.getElementById('statCompletedCoc').textContent = approved;
+            document.getElementById('statPendingProjects').textContent = allProjects.length - approved;
+
+            let totalVal = 0;
+            allProjects.forEach(p => {
+                const num = parseFloat(String(p.poValue || '0').replace(/[^0-9.]/g, ''));
+                if (!isNaN(num)) totalVal += num;
+            });
+            document.getElementById('statTotalValue').textContent = totalVal.toLocaleString('en-US', { maximumFractionDigits: 0 }) + ' SAR';
+        }
+
+        function updateProjectFilterDropdown() {
+            const sel = document.getElementById('searchProjectFilter');
+            const current = sel.value;
+            sel.innerHTML = `<option value="ALL">البحث في جميع المشاريع (${allProjects.length})</option>`;
+            allProjects.forEach(p => {
+                const opt = document.createElement('option');
+                opt.value = p.id;
+                opt.textContent = `${p.oimNumber} - ${p.projectName.slice(0, 35)}`;
+                sel.appendChild(opt);
+            });
+            sel.value = current || 'ALL';
+        }
+
+        // Project Details Modal
+        window.openProjectDetails = function(projectId) {
+            const p = allProjects.find(x => x.id === projectId);
+            if (!p) return;
+
+            document.getElementById('detailOimBadge').textContent = `OIM: ${p.oimNumber} | PO: ${p.poNumber || '—'}`;
+            document.getElementById('detailProjectTitle').textContent = p.projectName;
+
+            const groups = {};
+            (p.files || []).forEach(f => {
+                const key = f.categoryLabel || 'مستندات أخرى';
+                if (!groups[key]) groups[key] = [];
+                groups[key].push(f);
+            });
+
+            let html = `
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-200 text-xs">
+                    <div><span class="text-slate-400 block">قيمة العقد</span><strong class="text-indigo-700 text-sm">${p.poValue || '—'} SAR</strong></div>
+                    <div><span class="text-slate-400 block">تاريخ البداية</span><strong class="text-slate-800 text-sm">${p.startDate || '—'}</strong></div>
+                    <div><span class="text-slate-400 block">تاريخ النهاية المعتمد</span><strong class="text-rose-700 text-sm">${p.endDate || '—'}</strong></div>
+                    <div><span class="text-slate-400 block">حالة الإنجاز</span><strong class="${p.cocStatus === 'COC_APPROVED' ? 'text-emerald-700' : 'text-amber-700'} text-sm">${p.cocStatus === 'COC_APPROVED' ? 'معتمد ومختوم ✅' : 'قيد التنفيذ ⏳'}</strong></div>
+                </div>
+                ${p.notes ? `<div class="bg-blue-50/70 border border-blue-200 rounded-xl p-3.5 text-xs sm:text-sm text-slate-700"><strong>ملاحظات المشروع:</strong><br>${p.notes}</div>` : ''}
+                <div class="space-y-4">
+                    <h4 class="text-sm font-bold text-slate-800">المجلدات والملفات السحابية المصنفة:</h4>
+            `;
+
+            if (!Object.keys(groups).length) {
+                html += `<p class="text-xs text-slate-500">لا توجد ملفات مرفقة لهذا المشروع.</p>`;
+            } else {
+                for (const [groupName, files] of Object.entries(groups)) {
+                    html += `
+                        <div class="border border-slate-200 rounded-xl overflow-hidden">
+                            <div class="bg-slate-100 px-4 py-2 text-xs font-bold text-slate-700 flex items-center justify-between">
+                                <span><i class="fa-solid fa-folder text-blue-600 ml-1.5"></i>${groupName}</span>
+                                <span class="bg-white px-2 py-0.5 rounded-md text-slate-500">${files.length} ملف</span>
+                            </div>
+                            <div class="divide-y divide-slate-100">
+                                ${files.map(f => `
+                                    <div class="px-4 py-2.5 flex items-center justify-between hover:bg-slate-50 text-xs">
+                                        <div class="truncate pl-3">
+                                            <p class="font-bold text-slate-800 truncate">${f.fileName}</p>
+                                            <p class="text-[10px] text-slate-400 truncate">${f.relativePath}</p>
+                                        </div>
+                                        <button onclick="previewCloudFile('${p.id}', '${f.fileId}', '${f.fileName.replace(/'/g, "\\'")}', '${f.mimeType}')" class="px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-600 text-blue-700 hover:text-white font-bold transition shrink-0">
+                                            <i class="fa-solid fa-eye ml-1"></i> فتح
+                                        </button>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    `;
+                }
+            }
+
+            html += `</div>`;
+            document.getElementById('projectDetailsBody').innerHTML = html;
+            document.getElementById('projectDetailsModal').classList.remove('hidden');
+        };
+
+        // Upload / Edit / Delete Modal Controls
+        window.openUploadModal = function() {
+            editingProjectId = null;
+            selectedFolderFiles = [];
+            document.getElementById('uploadModalTitle').textContent = 'رفع مشروع جديد (مجلد OIM)';
+            document.getElementById('projOim').value = '';
+            document.getElementById('projPoNumber').value = '';
+            document.getElementById('projName').value = '';
+            document.getElementById('projValue').value = '';
+            document.getElementById('projCocStatus').value = 'IN_PROGRESS';
+            document.getElementById('projStartDate').value = '';
+            document.getElementById('projEndDate').value = '';
+            document.getElementById('projNotes').value = '';
+            document.getElementById('folderInput').value = '';
+            document.getElementById('folderSelectionSummary').classList.add('hidden');
+            document.getElementById('uploadedFilesPreviewContainer').classList.add('hidden');
+            document.getElementById('aiExtractBtn').classList.add('hidden');
+            document.getElementById('uploadModal').classList.remove('hidden');
+        };
+
+        window.closeUploadModal = function() {
+            document.getElementById('uploadModal').classList.add('hidden');
+        };
+
+        window.editProject = function(projectId) {
+            const p = allProjects.find(x => x.id === projectId);
+            if (!p) return;
+            editingProjectId = projectId;
+            selectedFolderFiles = [];
+            document.getElementById('uploadModalTitle').textContent = `تعديل بيانات المشروع: ${p.oimNumber}`;
+            document.getElementById('projOim').value = p.oimNumber || '';
+            document.getElementById('projPoNumber').value = p.poNumber || '';
+            document.getElementById('projName').value = p.projectName || '';
+            document.getElementById('projValue').value = p.poValue || '';
+            document.getElementById('projCocStatus').value = p.cocStatus || 'IN_PROGRESS';
+            document.getElementById('projStartDate').value = p.startDate || '';
+            document.getElementById('projEndDate').value = p.endDate || '';
+            document.getElementById('projNotes').value = p.notes || '';
+            document.getElementById('folderSelectionSummary').classList.add('hidden');
+            document.getElementById('uploadedFilesPreviewContainer').classList.add('hidden');
+            document.getElementById('aiExtractBtn').classList.add('hidden');
+            document.getElementById('uploadModal').classList.remove('hidden');
+        };
+
+        window.deleteProject = async function(projectId) {
+            const p = allProjects.find(x => x.id === projectId);
+            if (!p) return;
+            try {
+                await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'oim_projects', projectId));
+                showToast(`تم حذف المشروع ${p.oimNumber} من السحابة`, "success");
+            } catch (e) {
+                showToast("حدث خطأ أثناء الحذف: " + e.message, "error");
+            }
+        };
+
+        // Memory Modal Controls
+        window.openMemoryModal = function() {
+            document.getElementById('geminiApiKeyInput').value = customGeminiApiKey || DEFAULT_GEMINI_KEY;
+            document.getElementById('aiRulesTextarea').value = learnedRulesText;
+            document.getElementById('apiKeyTestResult').classList.add('hidden');
+            document.getElementById('memoryModal').classList.remove('hidden');
+        };
+
+        window.resetDefaultRules = function() {
+            document.getElementById('aiRulesTextarea').value = DEFAULT_AI_RULES;
+        };
+
+        window.saveAiRules = async function() {
+            const newText = document.getElementById('aiRulesTextarea').value.trim();
+            const newKey = document.getElementById('geminiApiKeyInput').value.trim();
+            if (!newText) return;
+            learnedRulesText = newText;
+            if (newKey && newKey.startsWith('AIza')) {
+                customGeminiApiKey = newKey;
+            }
+            try {
+                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'ai_settings', 'rules_v1'), {
+                    rulesText: learnedRulesText,
+                    geminiApiKey: customGeminiApiKey,
+                    updatedAt: new Date().toISOString()
+                });
+                showToast("تم حفظ الإعدادات والقواعد في السحابة بنجاح!", "success");
+                document.getElementById('memoryModal').classList.add('hidden');
+            } catch (e) {
+                showToast("تعذر الحفظ في السحابة: " + e.message, "error");
+            }
+        };
+
+        // Backup Export
+        window.exportBackup = function() {
+            const dataStr = JSON.stringify({ exportedAt: new Date().toISOString(), rules: learnedRulesText, projects: allProjects }, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `OIM_Projects_Backup_${new Date().toISOString().slice(0, 10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+        };
+    </script>
+</body>
+</html>
