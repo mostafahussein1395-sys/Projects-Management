@@ -386,10 +386,10 @@
             </div>
             <div class="p-6 space-y-4 max-h-[75vh] overflow-y-auto custom-scrollbar">
                 <div class="bg-blue-50 border border-blue-200 rounded-xl p-4 space-y-2">
-                    <label class="block text-xs font-extrabold text-blue-900">🔑 مفتاح Gemini API القياسي (يبدأ بـ AIzaSy...)</label>
-                    <p class="text-[11px] text-blue-700">يتم استخراجه من Google Cloud Credentials أو Google AI Studio مع تفعيل Generative Language API.</p>
+                    <label class="block text-xs font-extrabold text-blue-900">🔑 مفتاح Gemini API الرسمي (من Google AI Studio)</label>
+                    <p class="text-[11px] text-blue-700">يتم استخراجه من Google AI Studio (يبدأ بـ AQ.Ab8... أو AIzaSy...).</p>
                     <div class="flex gap-2">
-                        <input type="text" id="geminiApiKeyInput" placeholder="AIzaSy..." dir="ltr" class="flex-1 bg-white border border-blue-300 rounded-xl px-3.5 py-2 text-xs font-mono text-slate-800 focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                        <input type="text" id="geminiApiKeyInput" placeholder="AQ.Ab8... أو AIzaSy..." dir="ltr" class="flex-1 bg-white border border-blue-300 rounded-xl px-3.5 py-2 text-xs font-mono text-slate-800 focus:ring-2 focus:ring-blue-500 focus:outline-none">
                         <button type="button" onclick="testGeminiApiKey()" id="testApiKeyBtn" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shrink-0">اختبار المفتاح</button>
                     </div>
                     <p id="apiKeyTestResult" class="text-xs font-bold hidden"></p>
@@ -429,7 +429,7 @@
         };
         const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : defaultFirebaseConfig;
         const runtimeApiKey = "";
-        const DEFAULT_GEMINI_KEY = "AIzaSyBCWPW5dNBavQOgRP2TJRdELpOR5RUpkhk";
+        const DEFAULT_GEMINI_KEY = "AQ.Ab8RN6KYEkvGXpNXlC2lHnzhQ_XsM-LitTQZbAKjG5S2VWk8Mg";
         let customGeminiApiKey = DEFAULT_GEMINI_KEY;
 
         // Initialize Firebase
@@ -590,7 +590,7 @@
                 const rulesSnap = await getDoc(rulesRef);
                 if (rulesSnap.exists()) {
                     if (rulesSnap.data().rulesText) learnedRulesText = rulesSnap.data().rulesText;
-                    if (rulesSnap.data().geminiApiKey && rulesSnap.data().geminiApiKey.startsWith("AIza")) {
+                    if (rulesSnap.data().geminiApiKey && (rulesSnap.data().geminiApiKey.startsWith("AIza") || rulesSnap.data().geminiApiKey.startsWith("AQ."))) {
                         customGeminiApiKey = rulesSnap.data().geminiApiKey;
                     }
                 }
@@ -763,10 +763,16 @@
         async function callGeminiAPI(parts, systemInstruction = "") {
             const isPreviewEnv = typeof __firebase_config !== 'undefined';
             const inputKey = document.getElementById('geminiApiKeyInput')?.value?.trim() || "";
-            const rulesKeyMatch = (learnedRulesText || "").match(/AIza[0-9A-Za-z\-_]{35}/);
-            let activeKey = isPreviewEnv ? runtimeApiKey : (inputKey.startsWith('AIza') ? inputKey : (rulesKeyMatch ? rulesKeyMatch[0] : (customGeminiApiKey || DEFAULT_GEMINI_KEY)));
+            let activeKey = isPreviewEnv ? runtimeApiKey : ((inputKey.startsWith('AIza') || inputKey.startsWith('AQ.')) ? inputKey : (customGeminiApiKey || DEFAULT_GEMINI_KEY));
             const modelName = isPreviewEnv ? "gemini-3-flash-preview" : "gemini-2.5-flash";
-            const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${activeKey}`;
+            const url = isPreviewEnv
+                ? `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${activeKey}`
+                : `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent`;
+
+            const headers = { 'Content-Type': 'application/json' };
+            if (!isPreviewEnv && activeKey) {
+                headers['x-goog-api-key'] = activeKey;
+            }
 
             const payload = {
                 contents: [{ role: "user", parts }]
@@ -780,7 +786,7 @@
                 try {
                     const res = await fetch(url, {
                         method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
+                        headers,
                         body: JSON.stringify(payload)
                     });
                     if (!res.ok) {
@@ -807,8 +813,8 @@
             const btn = document.getElementById('testApiKeyBtn');
             const resEl = document.getElementById('apiKeyTestResult');
             const keyVal = document.getElementById('geminiApiKeyInput').value.trim();
-            if (!keyVal.startsWith('AIza')) {
-                resEl.textContent = "❌ المفتاح يجب أن يبدأ بـ AIzaSy...";
+            if (!keyVal.startsWith('AIza') && !keyVal.startsWith('AQ.')) {
+                resEl.textContent = "❌ المفتاح يجب أن يبدأ بـ AQ. أو AIzaSy...";
                 resEl.className = "text-xs font-bold text-rose-600 block";
                 return;
             }
@@ -1388,7 +1394,7 @@ ${allProjects.map(p => `- OIM ${p.oimNumber} (${p.projectName}): PO=${p.poNumber
             const newKey = document.getElementById('geminiApiKeyInput').value.trim();
             if (!newText) return;
             learnedRulesText = newText;
-            if (newKey && newKey.startsWith('AIza')) {
+            if (newKey && (newKey.startsWith('AIza') || newKey.startsWith('AQ.'))) {
                 customGeminiApiKey = newKey;
             }
             try {
