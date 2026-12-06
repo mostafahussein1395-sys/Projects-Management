@@ -429,7 +429,7 @@
         };
         const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : defaultFirebaseConfig;
         const runtimeApiKey = "";
-        const DEFAULT_GEMINI_KEY = "AQ.Ab8RN6KYEkvGXpNXlC2lHnzhQ_XsM-LitTQZbAKjG5S2VWk8Mg";
+        const DEFAULT_GEMINI_KEY = ""; // لا تضع المفتاح هنا: الملف عام على GitHub. أدخله من نافذة الإعدادات فقط
         let customGeminiApiKey = DEFAULT_GEMINI_KEY;
 
         // Initialize Firebase
@@ -781,27 +781,42 @@
                 payload.systemInstruction = { parts: [{ text: systemInstruction }] };
             }
 
+            if (!isPreviewEnv && !activeKey) {
+                throw new Error("لا يوجد مفتاح Gemini. ادخل المفتاح في نافذة الإعدادات ثم احفظ.");
+            }
+
+            const doFetch = (u, h) => fetch(u, { method: 'POST', headers: h, body: JSON.stringify(payload) });
+
             let delay = 1000;
             for (let attempt = 0; attempt < 4; attempt++) {
                 try {
-                    const res = await fetch(url, {
-                        method: 'POST',
-                        headers,
-                        body: JSON.stringify(payload)
-                    });
+                    let res = await doFetch(url, headers);
+
+                    // لو المفتاح اترفض في الـ header، جرّب الطريقة التانية (?key=) مرة واحدة
+                    if (res.status === 401 && !isPreviewEnv && activeKey) {
+                        const altUrl = `${url}?key=${encodeURIComponent(activeKey)}`;
+                        res = await doFetch(altUrl, { 'Content-Type': 'application/json' });
+                    }
+
                     if (!res.ok) {
                         const errText = await res.text();
-                        if (res.status === 429 && attempt < 3) {
+                        const err = new Error(`HTTP ${res.status}: ${errText}`);
+                        // أخطاء المفتاح/الصلاحيات/الطلب: مفيش فايدة من إعادة المحاولة
+                        if (res.status === 400 || res.status === 401 || res.status === 403 || res.status === 404) {
+                            err.noRetry = true;
+                            throw err;
+                        }
+                        if ((res.status === 429 || res.status >= 500) && attempt < 3) {
                             await new Promise(r => setTimeout(r, delay));
                             delay *= 2;
                             continue;
                         }
-                        throw new Error(`HTTP ${res.status}: ${errText}`);
+                        throw err;
                     }
                     const data = await res.json();
                     return data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
                 } catch (err) {
-                    if (attempt === 3) throw err;
+                    if (err.noRetry || attempt === 3) throw err;
                     await new Promise(r => setTimeout(r, delay));
                     delay *= 2;
                 }
