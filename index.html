@@ -132,6 +132,20 @@
             </div>
         </section>
 
+        <section id="alertsPanel" class="glass-card rounded-2xl p-4 shadow-sm border border-amber-200">
+  <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+    <h2 class="text-sm sm:text-base font-extrabold text-slate-800"><i class="fa-solid fa-bell text-amber-500 ml-1.5"></i>التنبيهات الذكية <span id="alertsCount" class="text-xs bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full mr-1">0</span></h2>
+    <div class="flex flex-wrap items-center gap-2 text-xs">
+      <select onchange="setAlertDays(this.value)" class="bg-white border border-slate-200 rounded-xl px-2.5 py-1.5"><option value="30">تنبيه قبل 30 يوم</option><option value="60">قبل 60 يوم</option><option value="90">قبل 90 يوم</option></select>
+      <button onclick="exportExcel()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold"><i class="fa-solid fa-file-excel ml-1"></i>Excel</button>
+      <button onclick="exportICS()" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold"><i class="fa-solid fa-calendar-plus ml-1"></i>للتقويم (.ics)</button>
+    </div>
+  </div>
+  <div id="alertsList" class="grid sm:grid-cols-2 gap-2"></div>
+  <p class="text-[10px] text-slate-400 mt-2">نهاية المشروع تنبّه قبل المدة المختارة، والضمان البنكي قبل ضعفها، والتسليم النهائي قبل 3 أضعافها. ملف .ics يضيف تذكيرات (قبل 30 و7 أيام) لتقويم الموبايل فتصلك حتى لو الموقع مقفول.</p>
+  <p id="storageMeter" class="text-[10px] mt-1"></p>
+</section>
+
         <!-- Stats Summary Cards -->
         <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
             <div class="glass-card rounded-2xl p-4 shadow-sm flex items-center gap-3.5">
@@ -183,9 +197,11 @@
                     <input type="text" id="filterInput" onkeyup="renderProjects()" placeholder="تصفية برقم OIM أو PO أو الاسم..." class="text-xs sm:text-sm bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
                     <select id="statusFilter" onchange="renderProjects()" class="text-xs sm:text-sm bg-white border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
                         <option value="ALL">جميع الحالات</option>
-                        <option value="COC_APPROVED">COC معتمد ومختوم</option>
-                        <option value="IN_PROGRESS">قيد التنفيذ</option>
+                        <option value="IN_PROGRESS">قيد التنفيذ</option><option value="DELAYED">متأخر</option><option value="EXTENDED">ممدّد</option><option value="COC_APPROVED">COC معتمد</option><option value="INVOICED">تم الفوترة</option><option value="PAID">تم الدفع</option>
                     </select>
+                    <select id="sortBy" onchange="renderProjects()" class="text-xs sm:text-sm bg-white border border-slate-200 rounded-xl px-3 py-2 text-slate-700"><option value="UPDATED">الأحدث تعديلاً</option><option value="END">الأقرب انتهاءً</option></select>
+                    <button onclick="document.getElementById('bulkFolderInput').click()" class="text-xs sm:text-sm px-3 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold"><i class="fa-solid fa-layer-group ml-1"></i>رفع جماعي</button>
+                    <input type="file" id="bulkFolderInput" webkitdirectory multiple class="hidden" onchange="handleBulkUpload(event)">
                 </div>
             </div>
 
@@ -290,10 +306,9 @@
                         <input type="text" id="projValue" placeholder="مثال: 450,000.00" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none">
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">حالة شهادة الإنجاز (COC)</label>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">حالة المشروع</label>
                         <select id="projCocStatus" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none">
-                            <option value="IN_PROGRESS">قيد التنفيذ / بدون ختم عميل</option>
-                            <option value="COC_APPROVED">معتمدة ومختومة من العميل ✅</option>
+                            <option value="IN_PROGRESS">قيد التنفيذ</option><option value="DELAYED">متأخر</option><option value="EXTENDED">ممدّد</option><option value="COC_APPROVED">COC معتمد ومختوم ✅</option><option value="INVOICED">تم الفوترة</option><option value="PAID">تم الدفع</option>
                         </select>
                     </div>
                     <div>
@@ -304,6 +319,9 @@
                         <label class="block text-xs font-bold text-slate-700 mb-1">تاريخ نهاية المشروع (Promise Date / التمديد المعتمد)</label>
                         <input type="date" id="projEndDate" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none">
                     </div>
+                    <div><label class="block text-xs font-bold text-slate-700 mb-1">تاريخ شهادة الإنجاز (COC)</label><input type="date" id="projCocDate" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none"></div>
+                    <div><label class="block text-xs font-bold text-slate-700 mb-1">فترة الضمان بعد التسليم</label><select id="projWarranty" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none"><option value="">غير محددة</option><option value="1">سنة</option><option value="2">سنتان</option><option value="3">3 سنوات</option><option value="5">5 سنوات</option><option value="DONE">تم التسليم النهائي</option></select></div>
+                    <div class="sm:col-span-2"><label class="block text-xs font-bold text-slate-700 mb-1">تاريخ انتهاء الضمان البنكي (Bank Guarantee)</label><input type="date" id="projBgExpiry" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none"></div>
                     <div class="sm:col-span-2">
                         <label class="block text-xs font-bold text-slate-700 mb-1">ملاحظات الذكاء الاصطناعي والفروقات المكتشفة</label>
                         <textarea id="projNotes" rows="3" placeholder="ملاحظات حول نسخ الـ PO، طلبات التمديد، أو حالة الاستلام..." class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none"></textarea>
@@ -411,7 +429,22 @@
     </div>
 
     <!-- Firebase & Application Logic -->
-    <script type="module">
+    <div id="bulkModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+  <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg p-5 space-y-3 text-sm">
+    <h3 class="font-extrabold text-slate-800"><i class="fa-solid fa-layer-group text-purple-600 ml-1.5"></i>رفع جماعي للمشاريع</h3>
+    <p id="bulkSummary" class="text-xs text-slate-600"></p>
+    <label class="flex items-center gap-2 text-xs"><input type="checkbox" id="bulkAi"> حلّل كل مشروع بالذكاء الاصطناعي بعد رفعه (أبطأ ويستهلك حد Gemini)</label>
+    <div class="w-full bg-slate-100 rounded-full h-2"><div id="bulkBar" class="bg-purple-600 h-2 rounded-full" style="width:0%"></div></div>
+    <p id="bulkStatus" class="text-xs font-bold text-slate-700"></p>
+    <div id="bulkLog" class="text-[11px] text-slate-600 bg-slate-50 border border-slate-200 rounded-xl p-2 h-32 overflow-y-auto space-y-0.5"></div>
+    <div class="flex gap-2 justify-end">
+      <button id="bulkStartBtn" onclick="startBulk()" class="px-4 py-2 rounded-xl bg-purple-600 text-white font-bold text-xs">ابدأ الرفع</button>
+      <button id="bulkStopBtn" onclick="cancelBulk()" class="hidden px-4 py-2 rounded-xl bg-rose-600 text-white font-bold text-xs">إيقاف</button>
+      <button id="bulkCloseBtn" onclick="closeBulk()" class="px-4 py-2 rounded-xl bg-slate-200 text-slate-700 font-bold text-xs">إغلاق</button>
+    </div>
+  </div>
+</div>
+<script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { getFirestore, doc, setDoc, getDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
@@ -430,7 +463,7 @@
         const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : defaultFirebaseConfig;
         const runtimeApiKey = "";
         const DEFAULT_GEMINI_KEY = ""; // لا تضع المفتاح هنا: الملف عام على GitHub. أدخله من نافذة الإعدادات فقط
-        let customGeminiApiKey = DEFAULT_GEMINI_KEY;
+        let customGeminiApiKey = (() => { try { return localStorage.getItem('gemini_key') || ''; } catch (e) { return ''; } })();
 
         // Initialize Firebase
         const app = initializeApp(firebaseConfig);
@@ -465,6 +498,66 @@
 - أسئلة التواريخ والقيمة -> افحص ملفات PO وخطابات التمديد Extend فقط.`;
 
         let learnedRulesText = DEFAULT_AI_RULES;
+        const STATUS = {
+            IN_PROGRESS: ['⏳ قيد التنفيذ','bg-amber-100 text-amber-800','text-amber-700'],
+            DELAYED: ['🔴 متأخر','bg-rose-100 text-rose-800','text-rose-700'],
+            EXTENDED: ['🟠 ممدّد','bg-orange-100 text-orange-800','text-orange-700'],
+            COC_APPROVED: ['✅ COC معتمد','bg-emerald-100 text-emerald-800','text-emerald-700'],
+            INVOICED: ['🧾 تم الفوترة','bg-indigo-100 text-indigo-800','text-indigo-700'],
+            PAID: ['💰 تم الدفع','bg-teal-100 text-teal-800','text-teal-700']
+        };
+        const DONE = ['COC_APPROVED','INVOICED','PAID'];
+        const FIELD_LABELS = {oimNumber:'رقم المشروع',poNumber:'رقم PO',projectName:'اسم المشروع',poValue:'القيمة',startDate:'تاريخ البداية',endDate:'تاريخ النهاية',cocStatus:'حالة COC',cocDate:'تاريخ COC',bgExpiry:'انتهاء الضمان البنكي',warrantyYears:'فترة الضمان'};
+        const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        let alertDays = 30;
+        let pendingAiMeta = null;
+        function dLeft(d) { if (!d) return null; const t = new Date(d + 'T00:00:00'); if (isNaN(t)) return null; const n = new Date(); n.setHours(0,0,0,0); return Math.round((t - n) / 86400000); }
+        function facDate(p) {
+            const y = parseInt(p.warrantyYears); if (!y || !p.cocDate) return null;
+            const t = new Date(p.cocDate + 'T00:00:00'); if (isNaN(t)) return null; t.setFullYear(t.getFullYear() + y);
+            return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`;
+        }
+        function getAlerts() {
+            const out = [];
+            allProjects.forEach(p => {
+                let d = dLeft(p.endDate);
+                if (!DONE.includes(p.cocStatus) && d !== null && d <= alertDays) out.push({p, label: d < 0 ? 'مشروع متأخر' : 'نهاية المشروع', date: p.endDate, days: d});
+                d = dLeft(p.bgExpiry);
+                if (d !== null && d <= alertDays * 2) out.push({p, label: d < 0 ? 'ضمان بنكي منتهي' : 'انتهاء الضمان البنكي', date: p.bgExpiry, days: d});
+                const fac = facDate(p); d = fac ? dLeft(fac) : null;
+                if (d !== null && d <= alertDays * 3) out.push({p, label: d < 0 ? 'تسليم نهائي متأخر' : 'موعد التسليم النهائي', date: fac, days: d});
+            });
+            return out.sort((a, b) => a.days - b.days);
+        }
+        function alertsText() { return getAlerts().map(a => `- OIM ${a.p.oimNumber} ${a.p.projectName}: ${a.label} (${a.date}، ${a.days} يوم)`).join('\n') || 'لا توجد تنبيهات'; }
+        window.setAlertDays = function(v) { alertDays = +v; renderAlerts(); renderProjects(); };
+        function usedMB() { return allProjects.reduce((a, p) => a + (p.files || []).reduce((x, f) => x + (f.size || 0), 0), 0) * 1.34 / 1048576; }
+        function renderAlerts() {
+            const mt = document.getElementById('storageMeter');
+            if (mt) { const mb = usedMB(); mt.textContent = `💾 المساحة المستخدمة تقريباً: ${mb.toFixed(0)} من 1024 ميجا (الخطة المجانية)`; mt.className = 'text-[10px] mt-1 font-bold ' + (mb > 820 ? 'text-rose-600' : 'text-slate-500'); }
+            const box = document.getElementById('alertsList'); if (!box) return;
+            const list = getAlerts();
+            document.getElementById('alertsCount').textContent = list.length;
+            if (!list.length) { box.innerHTML = '<p class="text-xs text-emerald-700 font-semibold sm:col-span-2">✅ لا توجد تنبيهات قريبة.</p>'; return; }
+            box.innerHTML = list.map(a => {
+                const c = a.days < 0 ? 'border-rose-300 bg-rose-50 text-rose-800' : a.days <= 7 ? 'border-orange-300 bg-orange-50 text-orange-800' : 'border-amber-200 bg-amber-50 text-amber-800';
+                return `<button onclick="openProjectDetails('${esc(a.p.id)}')" class="text-right border ${c} rounded-xl px-3 py-2 text-xs"><strong>${esc(a.label)}</strong> — ${a.days < 0 ? 'منذ ' + (-a.days) + ' يوم' : 'بعد ' + a.days + ' يوم'} (${esc(a.date)})<span class="block text-[11px] opacity-80 truncate">OIM ${esc(a.p.oimNumber)} · ${esc(a.p.projectName)}</span></button>`;
+            }).join('');
+        }
+        function detailExtra(p) {
+            const fac = facDate(p), m = p.aiMeta || {};
+            const row = (l, v, d) => `<div><span class="text-slate-400 block">${l}</span><strong class="text-slate-800 text-sm">${esc(v || '—')}</strong>${d != null ? `<span class="block text-[10px] ${d < 0 ? 'text-rose-600' : 'text-slate-500'}">${d < 0 ? 'منتهي منذ ' + (-d) : 'متبقي ' + d} يوم</span>` : ''}</div>`;
+            let h = `<div class="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-amber-50/60 p-4 rounded-2xl border border-amber-200 text-xs">${row('انتهاء الضمان البنكي', p.bgExpiry, dLeft(p.bgExpiry))}${row('تاريخ COC', p.cocDate)}${row('فترة الضمان', p.warrantyYears === 'DONE' ? 'تم التسليم النهائي' : (p.warrantyYears ? p.warrantyYears + ' سنة' : ''))}${row('التسليم النهائي المتوقع', fac, fac ? dLeft(fac) : null)}</div>`;
+            if (p.notes) h += `<div class="bg-blue-50/70 border border-blue-200 rounded-xl p-3.5 text-xs sm:text-sm text-slate-700"><strong>ملاحظات المشروع:</strong><br>${esc(p.notes)}</div>`;
+            const src = Object.entries(m.sources || {}).filter(([k, v]) => v);
+            if (src.length || m.needsReview) h += `<div class="bg-violet-50 border border-violet-200 rounded-xl p-3.5 text-xs text-slate-700 space-y-1"><strong>🔍 مصدر البيانات المستخرجة بالذكاء الاصطناعي:</strong>${src.map(([k, v]) => `<div>• ${esc(FIELD_LABELS[k] || k)}: <span class="font-semibold">${esc(v)}</span></div>`).join('')}${m.needsReview ? `<button onclick="markReviewed('${esc(p.id)}')" class="mt-2 px-3 py-1.5 rounded-lg bg-violet-600 text-white font-bold">✔ راجعت البيانات</button>` : ''}</div>`;
+            return h;
+        }
+        window.markReviewed = async function(id) {
+            const p = allProjects.find(x => x.id === id); if (!p) return;
+            try { await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'oim_projects', id), { aiMeta: { ...(p.aiMeta || {}), needsReview: false } }, { merge: true }); setTimeout(() => openProjectDetails(id), 300); }
+            catch (e) { showToast('تعذر الحفظ: ' + e.message, 'error'); }
+        };
 
         // IndexedDB Helper for Local Instant Cache
         const IDB_NAME = 'OIM_Cloud_Cache_DB';
@@ -590,9 +683,7 @@
                 const rulesSnap = await getDoc(rulesRef);
                 if (rulesSnap.exists()) {
                     if (rulesSnap.data().rulesText) learnedRulesText = rulesSnap.data().rulesText;
-                    if (rulesSnap.data().geminiApiKey && (rulesSnap.data().geminiApiKey.startsWith("AIza") || rulesSnap.data().geminiApiKey.startsWith("AQ."))) {
-                        customGeminiApiKey = rulesSnap.data().geminiApiKey;
-                    }
+                    
                 }
             } catch (e) {
                 console.warn("Could not load custom rules, using defaults.");
@@ -616,6 +707,7 @@
         // Folder Classification Logic
         function classifyFileByPath(relativePath, fileName) {
             const p = (relativePath + '/' + fileName).toLowerCase();
+            if (p.includes('guarantee') || p.includes('bond') || p.includes('ضمان') || /(^|[\/_\s-])(bg|lg|pb)([\/_\s.-]|$)/.test(p)) return { category: 'BG', label: 'ضمان بنكي (BG)', color: 'bg-yellow-100 text-yellow-800' };
             if (p.includes('/invoices') || p.includes('prinv') || p.includes('invoice') || p.includes('unbilled') || p.includes('مستخلص') || p.includes('فاتور')) {
                 return { category: 'INVOICES', label: 'فواتير / مستخلصات (invoices)', color: 'bg-amber-100 text-amber-800' };
             }
@@ -642,6 +734,7 @@
 
         function detectTargetFolderScope(query) {
             const q = query.toLowerCase();
+            if (q.includes('ضمان') || q.includes('guarantee') || q.includes('bond') || q.includes('عقد')) return { scopeName: 'الضمان البنكي والعقد', categories: ['BG', 'PO', 'EXTEND', 'OTHER'] };
             if (q.includes('فاتور') || q.includes('فواتير') || q.includes('مستخلص') || q.includes('invoice') || q.includes('prinv') || q.includes('مطالب')) {
                 return { scopeName: 'مجلد الفواتير (invoices & PRINV)', categories: ['INVOICES', 'COC'] };
             }
@@ -660,7 +753,7 @@
             if (q.includes('كميات') || q.includes('boq') || q.includes('أسعار')) {
                 return { scopeName: 'جدول الكميات (BOQ)', categories: ['BOQ'] };
             }
-            return { scopeName: 'جميع المستندات الرئيسية (PO, Extend, COC, Invoices, DN)', categories: ['PO', 'EXTEND', 'COC', 'INVOICES', 'DN', 'BOQ', 'OTHER'] };
+            return { scopeName: 'جميع المستندات الرئيسية (PO, Extend, COC, Invoices, DN)', categories: ['PO', 'EXTEND', 'COC', 'INVOICES', 'DN', 'BOQ', 'OTHER', 'BG'] };
         }
 
         function readFileAsDataURL(file) {
@@ -745,8 +838,8 @@
                 row.className = 'flex items-center justify-between bg-white px-2.5 py-1.5 rounded-lg border border-slate-200';
                 row.innerHTML = `
                     <div class="truncate flex-1 pl-2">
-                        <span class="font-bold text-slate-700">${f.name}</span>
-                        <span class="text-[10px] text-slate-400 block truncate">${relPath}</span>
+                        <span class="font-bold text-slate-700">${esc(f.name)}</span>
+                        <span class="text-[10px] text-slate-400 block truncate">${esc(relPath)}</span>
                     </div>
                     <span class="text-[10px] font-bold px-2 py-0.5 rounded-md shrink-0 ${classification.color}">${classification.label}</span>
                 `;
@@ -857,7 +950,7 @@
             btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> <span>جاري قراءة الـ PO والمستندات بالـ AI...</span>`;
 
             try {
-                const priorityOrder = { 'PO': 1, 'EXTEND': 2, 'COC': 3, 'INVOICES': 4, 'DN': 5, 'BOQ': 6, 'OTHER': 7, 'PLAN': 8 };
+                const priorityOrder = { 'PO': 1, 'EXTEND': 2, 'BG': 2, 'COC': 3, 'INVOICES': 4, 'DN': 5, 'BOQ': 6, 'OTHER': 7, 'PLAN': 8 };
                 const sortedFiles = [...selectedFolderFiles].sort((a, b) => (priorityOrder[a.category] || 9) - (priorityOrder[b.category] || 9));
 
                 const parts = [{
@@ -870,19 +963,24 @@
   "startDate": "YYYY-MM-DD",
   "endDate": "YYYY-MM-DD (تاريخ Promise Date المعتمد في أحدث PO أو التمديد الرسمي المعتمد فقط)",
   "cocStatus": "COC_APPROVED أو IN_PROGRESS",
-  "notes": "ملخص دقيق عن نسخ الـ PO والفروقات بينها، حالة التمديد، وحالة شهادة الإنجاز والفواتير"
+  "notes": "ملخص دقيق عن نسخ الـ PO والفروقات بينها، حالة التمديد، وحالة شهادة الإنجاز والفواتير",
+  "cocDate": "YYYY-MM-DD تاريخ شهادة الإنجاز المعتمدة إن وُجدت وإلا null",
+  "bgExpiry": "YYYY-MM-DD تاريخ انتهاء الضمان البنكي (Bank Guarantee / Performance Bond) من خطاب الضمان أو العقد وإلا null",
+  "warrantyYears": "فترة الضمان/الصيانة بعد التسليم بالسنوات (رقم فقط: 1 أو 2 أو 3 أو 5) من بنود العقد وإلا null",
+  "sources": {"endDate": "اسم الملف + رقم الصفحة أو البند الذي أخذت منه", "poValue": "...", "bgExpiry": "...", "warrantyYears": "...", "cocDate": "...", "cocStatus": "..."}
 }
+قواعد صارمة: لا تخمّن أبداً. إذا لم تجد القيمة صراحة في المستندات اكتب null واترك مصدرها فارغاً. اقرأ الصور والمستندات الممسوحة ضوئياً أيضاً.
 
 قائمة جميع ملفات المشروع ومساراتها:
 ${sortedFiles.map(f => `- [${f.category}] ${f.relativePath}`).join('\n')}`
                 }];
 
-                let attachedCount = 0;
+                let attachedCount = 0, attachedBytes = 0;
                 for (const f of sortedFiles) {
                     if (f.category === 'PLAN') continue;
                     if (f.textSnippet) {
                         parts.push({ text: `\n--- محتوى ملف ${f.relativePath} ---\n${f.textSnippet}` });
-                    } else if (attachedCount < 6 && f.rawFile && f.size < 4500000 && (f.mimeType === 'application/pdf' || f.mimeType.startsWith('image/'))) {
+                    } else if (attachedCount < 10 && f.rawFile && f.size < 6000000 && (attachedBytes += f.size) < 15000000 && (f.mimeType === 'application/pdf' || f.mimeType.startsWith('image/'))) {
                         const dataUrl = await readFileAsDataURL(f.rawFile);
                         const base64 = dataUrl.split(',')[1];
                         parts.push({ text: `\n--- مرفق ملف: ${f.relativePath} ---` });
@@ -903,6 +1001,11 @@ ${sortedFiles.map(f => `- [${f.category}] ${f.relativePath}`).join('\n')}`
                     if (parsed.endDate && /^\d{4}-\d{2}-\d{2}$/.test(parsed.endDate)) document.getElementById('projEndDate').value = parsed.endDate;
                     if (parsed.cocStatus === 'COC_APPROVED' || parsed.cocStatus === 'IN_PROGRESS') document.getElementById('projCocStatus').value = parsed.cocStatus;
                     if (parsed.notes) document.getElementById('projNotes').value = parsed.notes;
+                    const okD = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
+                    if (okD(parsed.cocDate)) document.getElementById('projCocDate').value = parsed.cocDate;
+                    if (okD(parsed.bgExpiry)) document.getElementById('projBgExpiry').value = parsed.bgExpiry;
+                    if (['1','2','3','5'].includes(String(parsed.warrantyYears))) document.getElementById('projWarranty').value = String(parsed.warrantyYears);
+                    pendingAiMeta = { sources: parsed.sources || {}, needsReview: true, at: new Date().toISOString() };
                     showToast("تم استخراج البيانات وتطبيق القواعد الهندسية بنجاح!", "success");
                 }
             } catch (err) {
@@ -974,6 +1077,10 @@ ${sortedFiles.map(f => `- [${f.category}] ${f.relativePath}`).join('\n')}`
                     startDate: document.getElementById('projStartDate').value,
                     endDate: document.getElementById('projEndDate').value,
                     notes: document.getElementById('projNotes').value.trim(),
+                    cocDate: document.getElementById('projCocDate').value,
+                    warrantyYears: document.getElementById('projWarranty').value,
+                    bgExpiry: document.getElementById('projBgExpiry').value,
+                    aiMeta: pendingAiMeta || (existingProj && existingProj.aiMeta) || {},
                     files: finalFilesMeta,
                     updatedAt: new Date().toISOString()
                 };
@@ -1027,13 +1134,14 @@ ${sortedFiles.map(f => `- [${f.category}] ${f.relativePath}`).join('\n')}`
                 }
 
                 const parts = [{
-                    text: `سؤال المستخدم: "${query}"
+                    text: `تاريخ اليوم: ${new Date().toISOString().slice(0,10)}
+سؤال المستخدم: "${query}"
 نطاق التوجيه الذكي للمجلدات: ${routeInfo.scopeName}
 
 بيانات المشاريع المستهدفة في قاعدة البيانات:
 ${targetProjects.map(p => `
 - مشروع OIM: ${p.oimNumber} | PO: ${p.poNumber || 'غير محدد'} | الاسم: ${p.projectName}
-  القيمة: ${p.poValue || 'غير محدد'} | البداية: ${p.startDate || '-'} | النهاية المعتمدة: ${p.endDate || '-'} | حالة COC: ${p.cocStatus}
+  القيمة: ${p.poValue || 'غير محدد'} | البداية: ${p.startDate || '-'} | النهاية المعتمدة: ${p.endDate || '-'} | الحالة: ${p.cocStatus} | الضمان البنكي ينتهي: ${p.bgExpiry || '-'} | تاريخ COC: ${p.cocDate || '-'} | فترة الضمان: ${p.warrantyYears || '-'}
   ملاحظات: ${p.notes || 'لا يوجد'}
   الملفات داخل نطاق البحث (${routeInfo.scopeName}):
   ${(p.files || []).filter(f => routeInfo.categories.includes(f.category)).map(f => `  * [${f.category}] ${f.relativePath} (ID: ${p.id}::${f.fileId})`).join('\n') || '  (لا توجد ملفات مصنفة في هذا المجلد الفرعي تحديداً)'}
@@ -1077,7 +1185,7 @@ ${targetProjects.map(p => `
                     candidateFiles.slice(0, 8).forEach(cf => {
                         const chip = document.createElement('button');
                         chip.className = 'text-xs bg-white hover:bg-blue-600 hover:text-white text-blue-700 border border-blue-200 px-2.5 py-1 rounded-lg font-semibold transition flex items-center gap-1.5 shadow-sm';
-                        chip.innerHTML = `<i class="fa-solid fa-file-pdf"></i> <span>[${cf.oim}] ${cf.fileName}</span>`;
+                        chip.innerHTML = `<i class="fa-solid fa-file-pdf"></i> <span>[${esc(cf.oim)}] ${esc(cf.fileName)}</span>`;
                         chip.onclick = () => previewCloudFile(cf.projectId, cf.fileId, cf.fileName, cf.mimeType);
                         refContainer.appendChild(chip);
                     });
@@ -1120,8 +1228,11 @@ ${targetProjects.map(p => `
             try {
                 const systemPrompt = `${learnedRulesText}
 
-أنت المهندس الذكي التفاعلي للمستخدم. لديك ملخص بجميع مشاريعه الحالية:
-${allProjects.map(p => `- OIM ${p.oimNumber} (${p.projectName}): PO=${p.poNumber}, Value=${p.poValue}, EndDate=${p.endDate}, COC=${p.cocStatus}, Notes=${p.notes}`).join('\n')}
+أنت المساعد الذكي للمهندس في كل ما يخص مشاريعه. تاريخ اليوم: ${new Date().toISOString().slice(0,10)}.
+التنبيهات الحالية:
+${alertsText()}
+ لديك ملخص بجميع مشاريعه الحالية:
+${allProjects.map(p => `- OIM ${p.oimNumber} (${p.projectName}): PO=${p.poNumber}, Value=${p.poValue}, EndDate=${p.endDate}, Status=${p.cocStatus}, BGExpiry=${p.bgExpiry || "-"}, COCDate=${p.cocDate || "-"}, WarrantyYears=${p.warrantyYears || "-"}, Notes=${p.notes}`).join('\n')}
 
 مهمة خاصة بالتعلم المستمر:
 إذا قام المستخدم بتصحيح معلومة أو إعطائك قاعدة عمل جديدة أو توضيح خاص بمشروع معين يجب تذكره مستقبلاً، أضف في نهاية ردك سطراً بهذا التنسيق الدقيق ليتم حفظه تلقائياً في ذاكرتك السحابية:
@@ -1136,7 +1247,6 @@ ${allProjects.map(p => `- OIM ${p.oimNumber} (${p.projectName}): PO=${p.poNumber
                     learnedRulesText += `\n- ${newRule}`;
                     await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'ai_settings', 'rules_v1'), {
                         rulesText: learnedRulesText,
-                        geminiApiKey: customGeminiApiKey,
                         updatedAt: new Date().toISOString()
                     }, { merge: true });
                     showToast("تم حفظ القاعدة الجديدة في ذاكرة الذكاء الاصطناعي السحابية!", "success");
@@ -1183,76 +1293,58 @@ ${allProjects.map(p => `- OIM ${p.oimNumber} (${p.projectName}): PO=${p.poNumber
             const emptyState = document.getElementById('emptyProjectsState');
             const q = document.getElementById('filterInput').value.toLowerCase().trim();
             const statusF = document.getElementById('statusFilter').value;
-
+            const sortBy = (document.getElementById('sortBy') || {}).value || 'UPDATED';
             const filtered = allProjects.filter(p => {
-                const matchesText = !q ||
-                    (p.oimNumber || '').toLowerCase().includes(q) ||
-                    (p.poNumber || '').toLowerCase().includes(q) ||
-                    (p.projectName || '').toLowerCase().includes(q);
-                const matchesStatus = statusF === 'ALL' || p.cocStatus === statusF;
-                return matchesText && matchesStatus;
+                const matchesText = !q || (p.oimNumber || '').toLowerCase().includes(q) || (p.poNumber || '').toLowerCase().includes(q) || (p.projectName || '').toLowerCase().includes(q);
+                return matchesText && (statusF === 'ALL' || p.cocStatus === statusF);
             });
-
+            if (sortBy === 'END') filtered.sort((a, b) => (a.endDate || '9999').localeCompare(b.endDate || '9999'));
             grid.innerHTML = '';
-            if (!filtered.length) {
-                emptyState.classList.remove('hidden');
-                return;
-            }
+            if (!filtered.length) { emptyState.classList.remove('hidden'); return; }
             emptyState.classList.add('hidden');
-
+            const chip = (t, c) => `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${c}">${t}</span>`;
             filtered.forEach(p => {
-                const isApproved = p.cocStatus === 'COC_APPROVED';
+                const st = STATUS[p.cocStatus] || STATUS.IN_PROGRESS;
+                const chips = [];
+                const d = dLeft(p.endDate);
+                if (!DONE.includes(p.cocStatus) && d !== null && d <= alertDays) chips.push(chip(d < 0 ? `متأخر ${-d} يوم` : `ينتهي بعد ${d} يوم`, d < 0 ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-800'));
+                const bd = dLeft(p.bgExpiry);
+                if (bd !== null && bd <= alertDays * 2) chips.push(chip(bd < 0 ? 'ضمان بنكي منتهي' : `ضمان بنكي بعد ${bd} يوم`, bd < 0 ? 'bg-rose-100 text-rose-700' : 'bg-yellow-100 text-yellow-800'));
+                const fac = facDate(p), fd = fac ? dLeft(fac) : null;
+                if (fd !== null && fd <= alertDays * 3) chips.push(chip(fd < 0 ? 'تسليم نهائي متأخر' : `تسليم نهائي بعد ${fd} يوم`, fd < 0 ? 'bg-rose-100 text-rose-700' : 'bg-sky-100 text-sky-800'));
+                if (p.aiMeta && p.aiMeta.needsReview) chips.push(chip('🔍 تحتاج مراجعة', 'bg-violet-100 text-violet-700'));
+                const id = esc(p.id);
                 const card = document.createElement('div');
                 card.className = 'glass-card rounded-2xl p-5 shadow-sm hover:shadow-md transition flex flex-col justify-between space-y-4';
                 card.innerHTML = `
                     <div class="space-y-2.5">
                         <div class="flex items-center justify-between gap-2">
-                            <span class="text-xs font-extrabold bg-blue-50 text-blue-700 border border-blue-200 px-2.5 py-1 rounded-lg">OIM: ${p.oimNumber}</span>
-                            <span class="text-[11px] font-bold px-2.5 py-1 rounded-full ${isApproved ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
-                                ${isApproved ? '✅ COC معتمد' : '⏳ قيد التنفيذ'}
-                            </span>
+                            <span class="text-xs font-extrabold bg-blue-50 text-blue-700 border border-blue-200 px-2.5 py-1 rounded-lg">OIM: ${esc(p.oimNumber)}</span>
+                            <span class="text-[11px] font-bold px-2.5 py-1 rounded-full ${st[1]}">${st[0]}</span>
                         </div>
-                        <h3 class="text-sm sm:text-base font-bold text-slate-800 line-clamp-2" title="${p.projectName}">${p.projectName}</h3>
+                        <h3 class="text-sm sm:text-base font-bold text-slate-800 line-clamp-2" title="${esc(p.projectName)}">${esc(p.projectName)}</h3>
+                        ${chips.length ? `<div class="flex flex-wrap gap-1.5">${chips.join('')}</div>` : ''}
                         <div class="grid grid-cols-2 gap-2 text-xs bg-slate-50 p-3 rounded-xl border border-slate-100">
-                            <div>
-                                <span class="text-slate-400 block">أمر الشراء (PO)</span>
-                                <span class="font-bold text-slate-700">${p.poNumber || '—'}</span>
-                            </div>
-                            <div>
-                                <span class="text-slate-400 block">قيمة العقد</span>
-                                <span class="font-bold text-indigo-700">${p.poValue ? p.poValue + ' SAR' : '—'}</span>
-                            </div>
-                            <div>
-                                <span class="text-slate-400 block">تاريخ البداية</span>
-                                <span class="font-semibold text-slate-700">${p.startDate || '—'}</span>
-                            </div>
-                            <div>
-                                <span class="text-slate-400 block">النهاية المعتمدة</span>
-                                <span class="font-bold text-rose-700">${p.endDate || '—'}</span>
-                            </div>
+                            <div><span class="text-slate-400 block">أمر الشراء (PO)</span><span class="font-bold text-slate-700">${esc(p.poNumber) || '—'}</span></div>
+                            <div><span class="text-slate-400 block">قيمة العقد</span><span class="font-bold text-indigo-700">${p.poValue ? esc(p.poValue) + ' SAR' : '—'}</span></div>
+                            <div><span class="text-slate-400 block">تاريخ البداية</span><span class="font-semibold text-slate-700">${esc(p.startDate) || '—'}</span></div>
+                            <div><span class="text-slate-400 block">النهاية المعتمدة</span><span class="font-bold text-rose-700">${esc(p.endDate) || '—'}</span></div>
                         </div>
-                        ${p.notes ? `<p class="text-xs text-slate-500 line-clamp-2 bg-amber-50/50 p-2 rounded-lg border border-amber-100">${p.notes}</p>` : ''}
+                        ${p.notes ? `<p class="text-xs text-slate-500 line-clamp-2 bg-amber-50/50 p-2 rounded-lg border border-amber-100">${esc(p.notes)}</p>` : ''}
                     </div>
                     <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
-                        <button onclick="openProjectDetails('${p.id}')" class="flex-1 py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition flex items-center justify-center gap-1.5">
-                            <i class="fa-solid fa-folder-open text-blue-400"></i>
-                            <span>المجلدات والملفات (${(p.files || []).length})</span>
-                        </button>
-                        <button onclick="editProject('${p.id}')" class="p-2 rounded-xl bg-slate-100 hover:bg-blue-100 text-slate-600 hover:text-blue-700 transition" title="تعديل">
-                            <i class="fa-solid fa-pen-to-square"></i>
-                        </button>
-                        <button onclick="deleteProject('${p.id}')" class="p-2 rounded-xl bg-slate-100 hover:bg-rose-100 text-slate-600 hover:text-rose-700 transition" title="حذف">
-                            <i class="fa-solid fa-trash"></i>
-                        </button>
-                    </div>
-                `;
+                        <button onclick="openProjectDetails('${id}')" class="flex-1 py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition flex items-center justify-center gap-1.5"><i class="fa-solid fa-folder-open text-blue-400"></i><span>المجلدات والملفات (${(p.files || []).length})</span></button>
+                        <button onclick="analyzeStoredProject('${id}')" class="p-2 rounded-xl bg-violet-100 hover:bg-violet-200 text-violet-700 transition" title="تحليل بالذكاء الاصطناعي"><i class="fa-solid fa-wand-magic-sparkles"></i></button>
+                        <button onclick="editProject('${id}')" class="p-2 rounded-xl bg-slate-100 hover:bg-blue-100 text-slate-600 hover:text-blue-700 transition" title="تعديل"><i class="fa-solid fa-pen-to-square"></i></button>
+                        <button onclick="deleteProject('${id}')" class="p-2 rounded-xl bg-slate-100 hover:bg-rose-100 text-slate-600 hover:text-rose-700 transition" title="حذف"><i class="fa-solid fa-trash"></i></button>
+                    </div>`;
                 grid.appendChild(card);
             });
         };
 
         function updateStats() {
             document.getElementById('statTotalProjects').textContent = allProjects.length;
-            const approved = allProjects.filter(p => p.cocStatus === 'COC_APPROVED').length;
+            const approved = allProjects.filter(p => DONE.includes(p.cocStatus)).length;
             document.getElementById('statCompletedCoc').textContent = approved;
             document.getElementById('statPendingProjects').textContent = allProjects.length - approved;
 
@@ -1265,6 +1357,7 @@ ${allProjects.map(p => `- OIM ${p.oimNumber} (${p.projectName}): PO=${p.poNumber
         }
 
         function updateProjectFilterDropdown() {
+            renderAlerts();
             const sel = document.getElementById('searchProjectFilter');
             const current = sel.value;
             sel.innerHTML = `<option value="ALL">البحث في جميع المشاريع (${allProjects.length})</option>`;
@@ -1297,9 +1390,9 @@ ${allProjects.map(p => `- OIM ${p.oimNumber} (${p.projectName}): PO=${p.poNumber
                     <div><span class="text-slate-400 block">قيمة العقد</span><strong class="text-indigo-700 text-sm">${p.poValue || '—'} SAR</strong></div>
                     <div><span class="text-slate-400 block">تاريخ البداية</span><strong class="text-slate-800 text-sm">${p.startDate || '—'}</strong></div>
                     <div><span class="text-slate-400 block">تاريخ النهاية المعتمد</span><strong class="text-rose-700 text-sm">${p.endDate || '—'}</strong></div>
-                    <div><span class="text-slate-400 block">حالة الإنجاز</span><strong class="${p.cocStatus === 'COC_APPROVED' ? 'text-emerald-700' : 'text-amber-700'} text-sm">${p.cocStatus === 'COC_APPROVED' ? 'معتمد ومختوم ✅' : 'قيد التنفيذ ⏳'}</strong></div>
+                    <div><span class="text-slate-400 block">حالة المشروع</span><strong class="${(STATUS[p.cocStatus] || STATUS.IN_PROGRESS)[2]} text-sm">${(STATUS[p.cocStatus] || STATUS.IN_PROGRESS)[0]}</strong></div>
                 </div>
-                ${p.notes ? `<div class="bg-blue-50/70 border border-blue-200 rounded-xl p-3.5 text-xs sm:text-sm text-slate-700"><strong>ملاحظات المشروع:</strong><br>${p.notes}</div>` : ''}
+                ${detailExtra(p)}
                 <div class="space-y-4">
                     <h4 class="text-sm font-bold text-slate-800">المجلدات والملفات السحابية المصنفة:</h4>
             `;
@@ -1318,8 +1411,8 @@ ${allProjects.map(p => `- OIM ${p.oimNumber} (${p.projectName}): PO=${p.poNumber
                                 ${files.map(f => `
                                     <div class="px-4 py-2.5 flex items-center justify-between hover:bg-slate-50 text-xs">
                                         <div class="truncate pl-3">
-                                            <p class="font-bold text-slate-800 truncate">${f.fileName}</p>
-                                            <p class="text-[10px] text-slate-400 truncate">${f.relativePath}</p>
+                                            <p class="font-bold text-slate-800 truncate">${esc(f.fileName)}</p>
+                                            <p class="text-[10px] text-slate-400 truncate">${esc(f.relativePath)}</p>
                                         </div>
                                         <button onclick="previewCloudFile('${p.id}', '${f.fileId}', '${f.fileName.replace(/'/g, "\\'")}', '${f.mimeType}')" class="px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-600 text-blue-700 hover:text-white font-bold transition shrink-0">
                                             <i class="fa-solid fa-eye ml-1"></i> فتح
@@ -1349,7 +1442,7 @@ ${allProjects.map(p => `- OIM ${p.oimNumber} (${p.projectName}): PO=${p.poNumber
             document.getElementById('projCocStatus').value = 'IN_PROGRESS';
             document.getElementById('projStartDate').value = '';
             document.getElementById('projEndDate').value = '';
-            document.getElementById('projNotes').value = '';
+            document.getElementById('projNotes').value = ''; ['projCocDate','projWarranty','projBgExpiry'].forEach(i => document.getElementById(i).value = '');
             document.getElementById('folderInput').value = '';
             document.getElementById('folderSelectionSummary').classList.add('hidden');
             document.getElementById('uploadedFilesPreviewContainer').classList.add('hidden');
@@ -1357,7 +1450,7 @@ ${allProjects.map(p => `- OIM ${p.oimNumber} (${p.projectName}): PO=${p.poNumber
             document.getElementById('uploadModal').classList.remove('hidden');
         };
 
-        window.closeUploadModal = function() {
+        window.closeUploadModal = function() { pendingAiMeta = null;
             document.getElementById('uploadModal').classList.add('hidden');
         };
 
@@ -1375,6 +1468,9 @@ ${allProjects.map(p => `- OIM ${p.oimNumber} (${p.projectName}): PO=${p.poNumber
             document.getElementById('projStartDate').value = p.startDate || '';
             document.getElementById('projEndDate').value = p.endDate || '';
             document.getElementById('projNotes').value = p.notes || '';
+            document.getElementById('projCocDate').value = p.cocDate || '';
+            document.getElementById('projWarranty').value = p.warrantyYears || '';
+            document.getElementById('projBgExpiry').value = p.bgExpiry || '';
             document.getElementById('folderSelectionSummary').classList.add('hidden');
             document.getElementById('uploadedFilesPreviewContainer').classList.add('hidden');
             document.getElementById('aiExtractBtn').classList.add('hidden');
@@ -1384,9 +1480,18 @@ ${allProjects.map(p => `- OIM ${p.oimNumber} (${p.projectName}): PO=${p.poNumber
         window.deleteProject = async function(projectId) {
             const p = allProjects.find(x => x.id === projectId);
             if (!p) return;
+            if (!confirm(`حذف المشروع ${p.oimNumber} وكل ملفاته من السحابة نهائياً؟`)) return;
             try {
-                await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'oim_projects', projectId));
-                showToast(`تم حذف المشروع ${p.oimNumber} من السحابة`, "success");
+                const base = ['artifacts', appId, 'public', 'data'];
+                for (const f of (p.files || [])) {
+                    const key = `${projectId}_${f.fileId}`;
+                    const meta = await getDoc(doc(db, ...base, 'project_file_meta', key));
+                    const n = meta.exists() ? meta.data().totalChunks : 0;
+                    for (let i = 0; i < n; i++) await deleteDoc(doc(db, ...base, 'project_file_chunks', `${key}_${i}`));
+                    await deleteDoc(doc(db, ...base, 'project_file_meta', key));
+                }
+                await deleteDoc(doc(db, ...base, 'oim_projects', projectId));
+                showToast(`تم حذف المشروع ${p.oimNumber} وملفاته من السحابة`, "success");
             } catch (e) {
                 showToast("حدث خطأ أثناء الحذف: " + e.message, "error");
             }
@@ -1410,12 +1515,11 @@ ${allProjects.map(p => `- OIM ${p.oimNumber} (${p.projectName}): PO=${p.poNumber
             if (!newText) return;
             learnedRulesText = newText;
             if (newKey && (newKey.startsWith('AIza') || newKey.startsWith('AQ.'))) {
-                customGeminiApiKey = newKey;
+                customGeminiApiKey = newKey; try { localStorage.setItem('gemini_key', newKey); } catch (e) {}
             }
             try {
                 await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'ai_settings', 'rules_v1'), {
                     rulesText: learnedRulesText,
-                    geminiApiKey: customGeminiApiKey,
                     updatedAt: new Date().toISOString()
                 });
                 showToast("تم حفظ الإعدادات والقواعد في السحابة بنجاح!", "success");
@@ -1423,6 +1527,131 @@ ${allProjects.map(p => `- OIM ${p.oimNumber} (${p.projectName}): PO=${p.poNumber
             } catch (e) {
                 showToast("تعذر الحفظ في السحابة: " + e.message, "error");
             }
+        };
+
+        window.exportExcel = function() {
+            const rows = allProjects.map(p => ({ 'OIM': p.oimNumber, 'PO': p.poNumber, 'المشروع': p.projectName, 'القيمة (SAR)': parseFloat(String(p.poValue || '').replace(/[^0-9.]/g, '')) || '', 'الحالة': (STATUS[p.cocStatus] || [p.cocStatus])[0], 'البداية': p.startDate, 'النهاية': p.endDate, 'متبقي (يوم)': dLeft(p.endDate) ?? '', 'انتهاء الضمان البنكي': p.bgExpiry, 'تاريخ COC': p.cocDate, 'فترة الضمان (سنة)': p.warrantyYears, 'التسليم النهائي المتوقع': facDate(p) || '', 'عدد الملفات': (p.files || []).length, 'ملاحظات': p.notes }));
+            const al = getAlerts().map(a => ({ 'OIM': a.p.oimNumber, 'المشروع': a.p.projectName, 'التنبيه': a.label, 'التاريخ': a.date, 'متبقي (يوم)': a.days }));
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), 'Projects');
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(al), 'Alerts');
+            XLSX.writeFile(wb, `OIM_Projects_${new Date().toISOString().slice(0, 10)}.xlsx`);
+        };
+        window.exportICS = function() {
+            const ev = [], f = d => d.replace(/-/g, ''), stamp = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
+            const add = (p, t, d) => { if (!d) return; ev.push(['BEGIN:VEVENT', `UID:${p.id}-${t.replace(/\s/g, '')}@oim`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${f(d)}`, `SUMMARY:${t} - OIM ${p.oimNumber} ${p.projectName}`.replace(/[,;\r\n]/g, ' '), 'BEGIN:VALARM', 'TRIGGER:-P30D', 'ACTION:DISPLAY', 'DESCRIPTION:Reminder', 'END:VALARM', 'BEGIN:VALARM', 'TRIGGER:-P7D', 'ACTION:DISPLAY', 'DESCRIPTION:Reminder', 'END:VALARM', 'END:VEVENT'].join('\r\n')); };
+            allProjects.forEach(p => { if (!DONE.includes(p.cocStatus)) add(p, 'Project End', p.endDate); add(p, 'Bank Guarantee Expiry', p.bgExpiry); add(p, 'Final Handover', facDate(p)); });
+            const blob = new Blob([['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//OIM//AR', ...ev, 'END:VCALENDAR'].join('\r\n')], { type: 'text/calendar' });
+            const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'OIM_Reminders.ics'; a.click();
+        };
+
+        const MAX_FILE = 10 * 1024 * 1024;
+        let bulkGroups = {}, bulkCancel = false;
+        const sleep = ms => new Promise(r => setTimeout(r, ms));
+        window.closeBulk = () => document.getElementById('bulkModal').classList.add('hidden');
+        window.cancelBulk = () => { bulkCancel = true; document.getElementById('bulkStatus').textContent = 'جاري الإيقاف بعد الملف الحالي...'; };
+
+        async function analyzeProjectObj(p) {
+            const parts = [{ text: `حلّل ملفات هذا المشروع الهندسي واستخرج JSON فقط بدون أي نص إضافي:
+{"poNumber":"6 أرقام","projectName":"","poValue":"","startDate":"YYYY-MM-DD","endDate":"YYYY-MM-DD (Promise Date المعتمد أو التمديد الرسمي)","cocStatus":"COC_APPROVED أو IN_PROGRESS","cocDate":"YYYY-MM-DD أو null","bgExpiry":"YYYY-MM-DD تاريخ انتهاء الضمان البنكي أو null","warrantyYears":"1 أو 2 أو 3 أو 5 أو null","notes":"ملخص قصير","sources":{"endDate":"الملف والبند","poValue":"","bgExpiry":"","warrantyYears":"","cocDate":"","cocStatus":""}}
+لا تخمّن: اكتب null إذا لم تجد القيمة صراحة. اقرأ الصور والمستندات الممسوحة أيضاً.
+الملفات:
+` + p.files.map(f => `- [${f.category}] ${f.relativePath}`).join('\n') }];
+            const order = { PO: 1, EXTEND: 2, BG: 2, COC: 3, INVOICES: 4, DN: 5, BOQ: 6, OTHER: 7, PLAN: 8 };
+            let n = 0, bytes = 0;
+            for (const f of [...p.files].sort((a, b) => (order[a.category] || 9) - (order[b.category] || 9))) {
+                if (f.category === 'PLAN') continue;
+                if (f.textSnippet) parts.push({ text: `\n--- ${f.relativePath} ---\n${f.textSnippet}` });
+                else if (n < 8 && (f.mimeType === 'application/pdf' || (f.mimeType || '').startsWith('image/')) && (bytes += f.size) < 12000000) {
+                    const du = await fetchFileContentFromCloud(p.id, f.fileId); if (!du) continue;
+                    parts.push({ text: `\n--- ${f.relativePath} ---` }, { inlineData: { mimeType: f.mimeType, data: du.split(',')[1] } }); n++;
+                }
+            }
+            const mm = (await callGeminiAPI(parts, learnedRulesText)).match(/\{[\s\S]*\}/);
+            if (!mm) throw new Error('لم يرجع الذكاء الاصطناعي بيانات');
+            const r = JSON.parse(mm[0]), okD = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
+            const upd = { aiMeta: { sources: r.sources || {}, needsReview: true, at: new Date().toISOString() }, updatedAt: new Date().toISOString() };
+            if (r.poNumber) upd.poNumber = String(r.poNumber);
+            if (r.projectName) upd.projectName = String(r.projectName);
+            if (r.poValue) upd.poValue = String(r.poValue);
+            if (okD(r.startDate)) upd.startDate = r.startDate;
+            if (okD(r.endDate)) upd.endDate = r.endDate;
+            if (okD(r.cocDate)) upd.cocDate = r.cocDate;
+            if (okD(r.bgExpiry)) upd.bgExpiry = r.bgExpiry;
+            if (['1', '2', '3', '5'].includes(String(r.warrantyYears))) upd.warrantyYears = String(r.warrantyYears);
+            if (r.notes) upd.notes = String(r.notes);
+            if (['COC_APPROVED', 'IN_PROGRESS'].includes(r.cocStatus) && (!p.cocStatus || p.cocStatus === 'IN_PROGRESS')) upd.cocStatus = r.cocStatus;
+            await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'oim_projects', p.id), upd, { merge: true });
+        }
+        window.analyzeStoredProject = async function(id) {
+            const p = allProjects.find(x => x.id === id);
+            if (!p || !(p.files || []).length) { showToast('لا توجد ملفات لتحليلها في هذا المشروع', 'error'); return; }
+            showToast('جاري تحليل المشروع بالذكاء الاصطناعي...', 'info');
+            try { await analyzeProjectObj(p); showToast('تم التحليل. راجع البيانات المستخرجة وصحّحها إن لزم', 'success'); }
+            catch (e) { showToast('فشل التحليل: ' + e.message, 'error'); }
+        };
+
+        window.handleBulkUpload = function(ev) {
+            const all = Array.from(ev.target.files || []); ev.target.value = '';
+            bulkGroups = {};
+            all.forEach(f => {
+                const parts = (f.webkitRelativePath || '').split('/');
+                if (parts.length < 3 || f.name.startsWith('.') || f.name === 'Thumbs.db') return;
+                (bulkGroups[parts[1]] = bulkGroups[parts[1]] || []).push(f);
+            });
+            const names = Object.keys(bulkGroups);
+            if (!names.length) { showToast('اختر مجلداً أباً بداخله مجلد لكل مشروع', 'error'); return; }
+            const bytes = names.reduce((a, n) => a + bulkGroups[n].reduce((x, f) => x + f.size, 0), 0);
+            const after = usedMB() + bytes * 1.34 / 1048576;
+            document.getElementById('bulkSummary').innerHTML = `${names.length} مشروع · ${names.reduce((a, n) => a + bulkGroups[n].length, 0)} ملف · ${(bytes / 1048576).toFixed(0)} ميجا. بعد الرفع تقريباً: <b class="${after > 1024 ? 'text-rose-600' : ''}">${after.toFixed(0)} من 1024 ميجا</b>${after > 1024 ? ' ⚠️ ستتجاوز المساحة المجانية' : ''}. الملفات الأكبر من 10 ميجا تُتخطى، والمشاريع الموجودة مسبقاً تُتخطى.`;
+            document.getElementById('bulkLog').innerHTML = '';
+            document.getElementById('bulkBar').style.width = '0%';
+            document.getElementById('bulkStatus').textContent = '';
+            document.getElementById('bulkStartBtn').classList.remove('hidden');
+            document.getElementById('bulkStopBtn').classList.add('hidden');
+            document.getElementById('bulkModal').classList.remove('hidden');
+        };
+
+        window.startBulk = async function() {
+            if (!currentUser) { showToast('انتظر اكتمال الاتصال بالسحابة', 'error'); return; }
+            const names = Object.keys(bulkGroups), withAi = document.getElementById('bulkAi').checked, box = document.getElementById('bulkLog');
+            const log = m => { const d = document.createElement('div'); d.textContent = m; box.appendChild(d); box.scrollTop = box.scrollHeight; };
+            bulkCancel = false;
+            document.getElementById('bulkStartBtn').classList.add('hidden');
+            document.getElementById('bulkStopBtn').classList.remove('hidden');
+            let ok = 0, skipped = 0, failed = 0;
+            for (let i = 0; i < names.length && !bulkCancel; i++) {
+                const folder = names[i], files = bulkGroups[folder];
+                const m = folder.match(/(\d{7,10})/), oim = m ? m[1] : folder.trim();
+                const projectId = `oim_${oim.replace(/[^a-zA-Z0-9]/g, '_')}`;
+                document.getElementById('bulkStatus').textContent = `(${i + 1}/${names.length}) ${folder}`;
+                document.getElementById('bulkBar').style.width = `${Math.round(i / names.length * 100)}%`;
+                if (allProjects.some(p => p.id === projectId)) { log(`⏭️ ${folder}: موجود مسبقاً، تم تخطيه`); skipped++; continue; }
+                try {
+                    const metas = []; let poNumber = '';
+                    for (const f of files) {
+                        if (bulkCancel) break;
+                        if (f.size > MAX_FILE) { log(`⚠️ تخطي ملف كبير (${(f.size / 1048576).toFixed(1)} ميجا): ${f.name}`); continue; }
+                        const rel = f.webkitRelativePath, c = classifyFileByPath(rel, f.name), fileId = `f_${metas.length}_${Date.now()}`;
+                        const mime = f.type || (f.name.toLowerCase().endsWith('.pdf') ? 'application/pdf' : 'application/octet-stream');
+                        if (c.category === 'PO' && !poNumber) { const pm = f.name.match(/PO[_\-\s]*(?:44[_\-\s]*)?(\d{6})/i) || f.name.match(/(\d{6})/); if (pm) poNumber = pm[1]; }
+                        const textSnippet = await extractExcelOrTextPreview(f);
+                        await uploadFileChunksToCloud(projectId, fileId, await readFileAsDataURL(f), mime, f.name);
+                        metas.push({ fileId, fileName: f.name, relativePath: rel, size: f.size, mimeType: mime, category: c.category, categoryLabel: c.label, textSnippet: textSnippet || '' });
+                    }
+                    const payload = { oimNumber: oim, poNumber, projectName: folder.replace(/^\d+[\s\-_]*/, '').trim() || folder, poValue: '', cocStatus: 'IN_PROGRESS', startDate: '', endDate: '', notes: 'رُفع جماعياً', cocDate: '', warrantyYears: '', bgExpiry: '', aiMeta: {}, files: metas, updatedAt: new Date().toISOString() };
+                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'oim_projects', projectId), payload);
+                    ok++; log(`✅ ${folder}: ${metas.length} ملف`);
+                    if (withAi) { try { await analyzeProjectObj({ id: projectId, ...payload }); log('   🤖 تم التحليل'); } catch (e) { log('   ⚠️ فشل التحليل: ' + e.message.slice(0, 80)); } await sleep(4000); }
+                } catch (e) {
+                    failed++; log(`❌ ${folder}: ${e.message.slice(0, 120)}`);
+                    if (/quota|exhausted/i.test(e.message)) { log('⛔ وصلت لحد الاستخدام اليومي. أوقفت الرفع، كمّل بعد 24 ساعة.'); break; }
+                }
+            }
+            document.getElementById('bulkBar').style.width = '100%';
+            document.getElementById('bulkStatus').textContent = `انتهى: ${ok} تم · ${skipped} تخطي · ${failed} فشل${bulkCancel ? ' (تم الإيقاف)' : ''}`;
+            document.getElementById('bulkStopBtn').classList.add('hidden');
+            showToast(`الرفع الجماعي: ${ok} مشروع تم رفعه`, ok ? 'success' : 'error');
         };
 
         // Backup Export
